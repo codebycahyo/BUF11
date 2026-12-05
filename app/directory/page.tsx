@@ -1,24 +1,27 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PageHero } from "@/components/common/page-hero";
 import { DirectoryGrid } from "@/components/directory/directory-grid";
 
 export const metadata: Metadata = {
-  title: "University Directory",
+  title: "30 Institusi Peserta (Directory)",
   description:
-    "Explore the world's leading academic institutions participating in the 2026 Bamsayota University Fair. Filter by STEM, Liberal Arts, Business & Law and Art & Design.",
+    "Daftar lengkap 30 perguruan tinggi peserta Bamsayota University Fair #11 di SMA Negeri 1 Bambanglipuro.",
 };
 
 export default function DirectoryPage() {
   return (
     <>
       <PageHero
-        eyebrow="Institutions"
-        title="University Directory"
-        description="Explore the world's leading academic institutions participating in the 2026 Bamsayota University Fair."
+        eyebrow="Universitas Peserta"
+        title="30 Institusi Peserta BUF #11"
+        description="Telusuri daftar 30 perguruan tinggi negeri, swasta, politeknik, dan sekolah tinggi yang hadir di Bamsayota University Fair ke-11."
       />
-      <section className="py-12 sm:py-16">
+      <section className="py-12 sm:py-16 bg-cream">
         <div className="container-x">
-          <DirectoryGrid />
+          <Suspense fallback={<p className="text-sm font-semibold text-ink">Memuat daftar kampus...</p>}>
+            <DirectoryGrid />
+          </Suspense>
         </div>
       </section>
     </>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { OwlMascot } from "@/components/common/owl-mascot";
+import { BufPenMark } from "@/components/common/buf-graphics";
 
 export function Logo({
   className,
@@ -12,19 +12,32 @@ export function Logo({
   return (
     <Link
       href="/"
-      className={cn("group inline-flex items-center gap-2.5 focus-ring rounded-full", className)}
-      aria-label="BUF 2026 — home"
+      className={cn("group inline-flex items-center gap-2.5 focus-ring rounded-md p-1", className)}
+      aria-label="BUF #11 — Beranda"
     >
-      <span className="relative grid h-9 w-9 place-items-center rounded-xl bg-ink text-white transition-transform duration-500 group-hover:-rotate-6">
-        <OwlMascot className="h-6 w-6" glow={false} />
-      </span>
-      <span
+      <BufPenMark
         className={cn(
-          "font-display text-lg font-semibold tracking-tight",
-          invert ? "text-white" : "text-ink",
+          "h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105",
+          invert && "border-2 border-white rounded-md"
         )}
-      >
-        BUF <span className="text-iris-600">2026</span>
+      />
+      <span className="flex flex-col leading-tight">
+        <span
+          className={cn(
+            "font-display text-base sm:text-lg font-semibold tracking-tight",
+            invert ? "text-white" : "text-ink"
+          )}
+        >
+          BUF #11
+        </span>
+        <span
+          className={cn(
+            "text-[11px] font-semibold",
+            invert ? "text-white/90" : "text-ink-muted"
+          )}
+        >
+          SMAN 1 Bambanglipuro
+        </span>
       </span>
     </Link>
   );

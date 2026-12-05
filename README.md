@@ -1,56 +1,37 @@
-# BUF 2026 — Bamsayota University Fair
+# BUF #11 — Bamsayota University Fair
 
-A premium, production-ready event website for the Bamsayota University Fair 2026.
-Built to feel like a world-class digital-agency product: editorial typography,
-soft aurora gradients, tasteful motion and flawless responsiveness.
+Situs informasi resmi **Bamsayota University Fair ke-11** (19–20 Januari 2027), dihosting di subdomain `https://buf.bamsayota.id`.
 
-## Tech stack
+## Stack
 
-- **Next.js 15** (App Router) + **React 19**
-- **TypeScript** (strict)
-- **Tailwind CSS** design system with custom brand tokens
-- **Framer Motion** for scroll reveals, magnetic buttons & page motion
-- **Lenis** smooth scroll
-- **Embla Carousel** ready, **Lucide** icons
-- Fonts: **Fraunces** (display serif) + **Inter** (UI) via `next/font`
+- Next.js 15 (App Router)
+- React 19, Tailwind CSS 3
+- Framer Motion, Lenis, Embla Carousel
 
-## Pages
-
-| Route | Description |
-| --- | --- |
-| `/` | Homepage — hero, stats, B.E.A.M mascot, schedule, gallery, FAQ |
-| `/directory` | Filterable university directory with live search |
-| `/directory/[slug]` | University profile — majors, scholarships, eligibility checker |
-| `/archive` | "A decade of excellence" legacy timeline |
-| `/gallery` | Filterable visual gallery |
-| `/sponsors` | Partnership tiers, audience reach & media kit |
-| `/register` | Interactive registration flow |
-
-## Getting started
+## Pengembangan
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
+npm run dev
 ```
 
-## Build & deploy
+Buka [http://localhost:3000](http://localhost:3000).
+
+## Build produksi
 
 ```bash
 npm run build
-npm run start
-npm run lint
+npm start
 ```
 
-Zero-config deploy to **Vercel** — push to a repo and import, or run `vercel`.
+## Data konten
 
-## Design system
+Konten statis berada di folder `data/` (universitas, jadwal, sponsor, FAQ, galeri, arsip, panitia).
 
-Brand tokens live in `tailwind.config.ts` (colors `iris` / `violet`, shadows,
-gradients) and `app/globals.css`. All imagery is rendered with CSS gradients and
-inline SVG (the neon owl mascot, B.E.A.M) so the site stays image-light and fast.
+## Form pendaftaran
 
-## Accessibility & SEO
+`register` mengarahkan ke WhatsApp panitia setelah validasi client-side — tidak ada backend terpisah.
 
-Semantic HTML, keyboard-navigable menus, visible focus rings, skip-link,
-`prefers-reduced-motion` support, JSON-LD `EducationEvent` schema, dynamic
-`sitemap.xml`, `robots.txt` and an Open Graph image.
+## Situs sekolah
+
+Portal utama SMANSABA: [https://bamsayota.id](https://bamsayota.id) — proyek Astro di folder `bamsayota-main`.

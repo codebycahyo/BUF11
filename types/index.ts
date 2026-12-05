@@ -1,47 +1,71 @@
+export type InstitutionCategory = "PTN" | "PTS" | "Politeknik" | "Sekolah Tinggi";
+
 export type University = {
+  id: number;
   slug: string;
   name: string;
-  location: string;
-  country: string;
-  tag: string;
-  category: "STEM & Tech" | "Liberal Arts" | "Business & Law" | "Art & Design";
-  blurb: string;
-  gradient: string;
+  category: InstitutionCategory;
   monogram: string;
-  ranking: string;
+  url: string;
+  logo?: string;
 };
 
 export type ScheduleItem = {
   time: string;
-  day: string;
   title: string;
   description: string;
-  track: string;
 };
+
+export type DaySchedule = {
+  id: string;
+  label: string;
+  date: string;
+  title: string;
+  description: string;
+  isPublic: boolean;
+  items: ScheduleItem[];
+};
+
+export type SponsorTierName = "Diamond" | "Platinum" | "Gold" | "Silver" | "Bronze";
 
 export type SponsorTier = {
   id: string;
-  name: string;
-  tier: string;
-  featured?: boolean;
-  dark?: boolean;
+  tier: SponsorTierName;
+  minValue: string;
+  logoSize: string;
+  websiteDuration: string;
+  socialPromo: string;
+  badgeText: string;
   perks: string[];
-  cta: string;
+};
+
+export type OfficialSponsor = {
+  id: number;
+  name: string;
+  tier: SponsorTierName;
+  logo: string;
+  url?: string;
+};
+
+export type CommitteeMember = {
+  role: string;
+  name: string;
+};
+
+export type FaqItem = {
+  num: string;
+  q: string;
+  a: string;
+  note?: string;
 };
 
 export type ArchiveYear = {
   year: string;
   title: string;
   description: string;
-  metrics: { label: string; value: string }[];
-  gradient: string;
 };
-
-export type FaqItem = { q: string; a: string };
 
 export type GalleryItem = {
   title: string;
   category: string;
-  gradient: string;
-  span?: "tall" | "wide";
 };

@@ -1,111 +1,113 @@
-"use client";
-
-import { useState } from "react";
-import { Check, Crown } from "lucide-react";
+import { Check } from "lucide-react";
 import { tiers } from "@/data/sponsors";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { site } from "@/lib/site";
 
 export function StrategicTiers() {
-  const [mode, setMode] = useState<"annual" | "event">("annual");
-
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            Strategic Tiers
+    <div className="space-y-12">
+      {/* Tabel Ringkas 5 Paket (Nominal sebagai teks) */}
+      <div className="bg-white rounded-lg border border-line overflow-hidden shadow-soft">
+        <div className="p-6 border-b border-line">
+          <h2 className="font-display font-semibold text-2xl text-ink">
+            Ringkasan 5 Paket Sponsorship
           </h2>
-          <p className="mt-3 max-w-md text-[15px] text-ink-muted">
-            Choose a partnership level that aligns with your brand objectives.
+          <p className="text-sm text-ink-muted mt-1">
+            Paket Diamond dan Platinum mencakup penayangan logo di website BUF #11 selama 1 tahun penuh.
           </p>
         </div>
-        <div className="inline-flex rounded-full border border-line bg-white p-1 shadow-soft">
-          {(["annual", "event"] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => setMode(m)}
-              className={cn(
-                "rounded-full px-4 py-2 text-sm font-medium capitalize transition-all focus-ring",
-                mode === m ? "bg-iris-600 text-white" : "text-ink-muted hover:text-ink",
-              )}
-            >
-              {m === "annual" ? "Annual" : "Event-Specific"}
-            </button>
-          ))}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="bg-ink text-white">
+                <th className="p-4 font-display font-semibold">Paket</th>
+                <th className="p-4 font-display font-semibold">Nilai</th>
+                <th className="p-4 font-display font-semibold">Ukuran Logo</th>
+                <th className="p-4 font-display font-semibold">Logo di Website</th>
+                <th className="p-4 font-display font-semibold">Promosi Medsos</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-royal/15">
+              {tiers.map((t) => (
+                <tr key={t.id} className="hover:bg-cream/50 transition-colors">
+                  <td className="p-4 font-display font-semibold text-ink">{t.tier}</td>
+                  <td className="p-4 font-semibold text-ink-muted">{t.minValue}</td>
+                  <td className="p-4 font-semibold text-ink-muted">{t.logoSize}</td>
+                  <td className="p-4 font-semibold text-ink-muted">{t.websiteDuration}</td>
+                  <td className="p-4 text-ink-muted">{t.socialPromo}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
-      <div className="mt-10 grid gap-5 lg:grid-cols-4">
-        {tiers.map((tier) => (
-          <div
-            key={tier.id}
-            className={cn(
-              "relative flex flex-col rounded-[1.5rem] border p-6 shadow-soft transition-all duration-500 hover:-translate-y-1.5 hover:shadow-card",
-              tier.dark
-                ? "border-white/10 bg-ink text-white"
-                : tier.featured
-                  ? "border-iris-200 bg-white ring-2 ring-iris-500/40"
-                  : "border-line bg-white",
-            )}
-          >
-            {tier.featured && (
-              <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand-gradient px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-glow">
-                Most Popular
-              </span>
-            )}
-            <div className="flex items-center justify-between">
-              <span
-                className={cn(
-                  "text-[11px] font-semibold uppercase tracking-wide",
-                  tier.dark ? "text-white/50" : "text-ink-faint",
-                )}
+      {/* Kartu Benefit Tiap Paket */}
+      <div>
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <span className="eyebrow mb-3">Rincian Benefit</span>
+          <h2 className="font-display text-3xl font-semibold text-ink sm:text-4xl">
+            Benefit per Paket Sponsor
+          </h2>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {tiers.map((t) => {
+            const isMain = t.id === "diamond" || t.id === "platinum";
+            return (
+              <div
+                key={t.id}
+                className={`h-full rounded-lg p-7 flex flex-col justify-between  ${
+                  isMain
+                    ? "bg-ink text-white shadow-soft"
+                    : "bg-white text-ink shadow-soft"
+                }`}
               >
-                {tier.tier}
-              </span>
-              {tier.dark && <Crown className="h-4 w-4 text-violet-400" />}
-            </div>
-            <h3
-              className={cn(
-                "mt-2 font-display text-2xl font-semibold",
-                tier.dark ? "text-white" : "text-ink",
-              )}
-            >
-              {tier.name}
-            </h3>
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                        isMain
+                          ? "bg-cream text-ink"
+                          : "bg-cream text-ink "
+                      }`}
+                    >
+                      {t.tier}
+                    </span>
+                    <span className={`text-xs font-semibold ${isMain ? "text-white/90" : "text-ink-muted"}`}>
+                      {t.badgeText}
+                    </span>
+                  </div>
+                  <div className="font-display text-3xl font-semibold mb-5">{t.minValue}</div>
+                  <ul className="space-y-2.5 mb-8">
+                    {t.perks.map((p) => (
+                      <li key={p} className="flex items-start gap-2.5 text-sm leading-relaxed">
+                        <Check
+                          className={`h-4 w-4 shrink-0 mt-1 ${
+                            isMain ? "text-sun" : "text-ink-muted"
+                          }`}
+                        />
+                        <span className={isMain ? "text-white/95" : "text-ink-muted"}>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
 
-            <ul className="mt-5 flex-1 space-y-3">
-              {tier.perks.map((perk) => (
-                <li key={perk} className="flex items-start gap-2.5">
-                  <span
-                    className={cn(
-                      "mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full",
-                      tier.dark ? "bg-violet-500/30 text-violet-300" : "bg-iris-100 text-iris-600",
-                    )}
-                  >
-                    <Check className="h-3 w-3" />
-                  </span>
-                  <span
-                    className={cn(
-                      "text-sm",
-                      tier.dark ? "text-white/75" : "text-ink-muted",
-                    )}
-                  >
-                    {perk}
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            <Button
-              href="/register"
-              variant={tier.dark ? "white" : tier.featured ? "primary" : "outline"}
-              className="mt-6 w-full"
-            >
-              {tier.cta}
-            </Button>
-          </div>
-        ))}
+                <a
+                  href={`${site.contacts.anita.waUrl}%20(Paket%20${t.tier})`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`min-h-[44px] w-full inline-flex items-center justify-center rounded-md font-semibold text-xs py-3 transition-colors ${
+                    isMain
+                      ? "bg-white hover:bg-cream  text-ink "
+                      : "bg-ink hover:bg-ink-soft text-white"
+                  }`}
+                >
+                  Ajukan Paket {t.tier} via WhatsApp →
+                </a>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

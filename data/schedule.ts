@@ -1,52 +1,78 @@
-import type { ScheduleItem } from "@/types";
+import type { DaySchedule } from "@/types";
 
-export const schedule: ScheduleItem[] = [
+export const eventComponents = [
   {
-    time: "09:00 — 11:00",
-    day: "Day 1",
-    title: "Grand Opening Ceremony",
+    title: "Pameran Stand Perguruan Tinggi",
+    tag: "30 Institusi",
     description:
-      "Keynote speech by Dr. Helena Vance on the evolution of digital learning landscapes.",
-    track: "Keynote",
+      "Stand dijaga langsung oleh mahasiswa dari tiap institusi, siap menjawab pertanyaan dan memberi bimbingan kepada siswa.",
   },
   {
-    time: "11:30 — 13:30",
-    day: "Day 1",
-    title: "Scholarship Masterclass",
+    title: "Talkshow",
+    tag: "Mahasiswa Berprestasi",
     description:
-      "A detailed guide on securing fully-funded education across Europe and North America.",
-    track: "Workshop",
+      "Sesi talkshow dan tanya jawab bersama narasumber mahasiswa berprestasi.",
   },
   {
-    time: "14:00 — 16:00",
-    day: "Day 1",
-    title: "Global Admissions Roundtable",
+    title: "Hiburan",
+    tag: "Guest Star (Segera Diumumkan)",
     description:
-      "Meet admissions officers from five continents in curated small-group sessions.",
-    track: "Networking",
+      "Penampilan tari, flashmob, serta hiburan musik dari guest star eksternal pada hari kedua.",
   },
   {
-    time: "09:30 — 12:00",
-    day: "Day 2",
-    title: "Future of Work Tech Expo",
+    title: "Photobooth",
+    tag: "Sepanjang Acara",
     description:
-      "Explore emerging fields from quantum finance to human-centric AI with live demos.",
-    track: "Tech Expo",
+      "Tersedia selama rangkaian acara berlangsung untuk mengabadikan momen BUF #11.",
+  },
+];
+
+export const scheduleDays: DaySchedule[] = [
+  {
+    id: "hari-1",
+    label: "Hari 1",
+    date: "Selasa, 19 Januari 2027",
+    title: "Sesi Kelas & Pengenalan Kampus",
+    description:
+      "Sesi kelas bagi siswa SMA Negeri 1 Bambanglipuro bersama perwakilan perguruan tinggi peserta.",
+    isPublic: false,
+    items: [
+      { time: "07.00–07.15", title: "Pembukaan", description: "Pembukaan rangkaian hari pertama BUF #11." },
+      { time: "07.15–10.10", title: "Sesi kelas 1", description: "Pemaparan dan diskusi pengenalan perguruan tinggi di kelas." },
+      { time: "10.15–10.30", title: "Istirahat", description: "Waktu istirahat peserta." },
+      { time: "10.30–12.00", title: "Sesi kelas 2", description: "Lanjutan pemaparan prodi, biaya, dan jalur masuk." },
+      { time: "12.00–12.30", title: "Ishoma", description: "Istirahat, salat, dan makan siang." },
+      { time: "12.30–15.00", title: "Sesi kelas 3", description: "Pendalaman informasi kampus dan tanya jawab di kelas." },
+      { time: "15.00–15.15", title: "Penutupan", description: "Penutupan kegiatan hari pertama." },
+    ],
   },
   {
-    time: "13:00 — 15:00",
-    day: "Day 2",
-    title: "Portfolio & Interview Clinic",
+    id: "hari-2",
+    label: "Hari 2",
+    date: "Rabu, 20 Januari 2027",
+    title: "Expo Kampus, Talkshow & Guest Star",
     description:
-      "One-on-one portfolio reviews and mock interviews with world-class educators.",
-    track: "Workshop",
-  },
-  {
-    time: "16:00 — 18:00",
-    day: "Day 3",
-    title: "Closing Gala & Awards",
-    description:
-      "Celebrate the next generation of leaders with our sponsors and partner institutions.",
-    track: "Culture",
+      "Rangkaian puncak BUF #11 di lapangan dan area expo SMAN 1 Bambanglipuro. Terbuka untuk eksternal.",
+    isPublic: true,
+    items: [
+      { time: "07.00–07.30", title: "Pembukaan di kelas dan pemaparan kegiatan hari ke-2", description: "Pengarahan kegiatan puncak hari kedua di kelas." },
+      { time: "07.30–07.45", title: "Perpindahan ke lapangan", description: "Mobilisasi peserta menuju lapangan utama." },
+      { time: "07.45–07.50", title: "Pembukaan di lapangan", description: "Pembukaan rangkaian puncak di lapangan." },
+      { time: "07.55–08.05", title: "Lagu Indonesia Raya dan Mars SMAN 1 Bambanglipuro", description: "Menyanyikan lagu kebangsaan dan mars sekolah." },
+      { time: "08.05–08.15", title: "Sambutan", description: "Sambutan pembukaan acara puncak BUF #11." },
+      { time: "08.15–08.30", title: "Tari", description: "Penampilan tari pembuka." },
+      { time: "08.30–08.55", title: "Display universitas", description: "Pengenalan dan penampilan perwakilan 30 institusi peserta." },
+      { time: "08.55–09.00", title: "Flashmob", description: "Penampilan flashmob bersama." },
+      { time: "09.00–10.45", title: "Talkshow dan tanya jawab", description: "Talkshow bersama narasumber mahasiswa berprestasi serta sesi tanya jawab." },
+      { time: "10.45–11.45", title: "Expo", description: "Kunjungan ke pameran stand 30 perguruan tinggi dan photobooth." },
+      { time: "11.45–12.30", title: "Ishoma", description: "Istirahat, salat, dan makan siang." },
+      { time: "12.30–12.40", title: "Pengumpulan tugas", description: "Pengumpulan tugas peserta." },
+      { time: "12.40–12.55", title: "Mobilisasi peserta ke lapangan", description: "Peserta menuju lapangan untuk sesi awarding." },
+      { time: "12.55–13.10", title: "Awarding", description: "Penyerahan penghargaan kepada peserta." },
+      { time: "13.10–13.15", title: "Penutupan", description: "Penutupan sesi formal hari kedua." },
+      { time: "13.15–14.15", title: "Guest star", description: "Hiburan musik dari guest star eksternal (segera diumumkan)." },
+      { time: "14.15–14.30", title: "Mobilisasi peserta ke kelas", description: "Peserta kembali ke ruang kelas." },
+      { time: "14.30–15.15", title: "Sesi kelas dan penutupan", description: "Sesi kelas penutup rangkaian BUF #11." },
+    ],
   },
 ];

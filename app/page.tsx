@@ -1,34 +1,39 @@
-import { Hero } from "@/components/home/hero";
-import { Stats } from "@/components/home/stats";
-import { MascotSection } from "@/components/home/mascot-section";
-import { Empower } from "@/components/home/empower";
-import { TopInstitutions } from "@/components/home/top-institutions";
-import { ScheduleTimeline } from "@/components/home/schedule-timeline";
-import { GalleryStrip } from "@/components/home/gallery-strip";
-import { CtaBand } from "@/components/home/cta-band";
-import { Partners } from "@/components/home/partners";
-import { Faq } from "@/components/home/faq";
 import { EventJsonLd } from "@/components/common/json-ld";
+import { Hero } from "@/components/home/hero";
+import { FeaturedEvent } from "@/components/home/featured-event";
+import { AboutMission } from "@/components/home/about-mission";
+import { BufNumbers } from "@/components/home/buf-numbers";
+import { CampusGroups } from "@/components/home/campus-groups";
+import { FindYourPath } from "@/components/home/find-your-path";
+import { ScheduleTeaser } from "@/components/home/schedule-teaser";
+import { StoriesSection } from "@/components/home/stories-section";
+import { GalleryStrip } from "@/components/home/gallery-strip";
+import { SponsorsPreview } from "@/components/home/sponsors-preview";
+import { Faq } from "@/components/home/faq";
+import { CtaBand } from "@/components/home/cta-band";
+import { ValuePillars } from "@/components/home/value-pillars";
+import { FeaturedUniversities } from "@/components/home/featured-universities";
+import { HomeMarquee } from "@/components/home/home-marquee";
 
 export default function HomePage() {
   return (
     <>
       <EventJsonLd />
       <Hero />
-      <Stats />
-      <MascotSection />
-      <Empower />
-      <TopInstitutions />
-      <ScheduleTimeline />
+      <HomeMarquee />
+      <FeaturedEvent />
+      <ValuePillars />
+      <FeaturedUniversities />
+      <AboutMission />
+      <BufNumbers />
+      <CampusGroups />
+      <FindYourPath />
+      <ScheduleTeaser />
+      <StoriesSection />
       <GalleryStrip />
-      <CtaBand
-        title="Ready to define your path?"
-        description="Join thousands of students and secure your future. Registration for BUF 2026 is now open. Limited seats available for exclusive masterclasses."
-        primary={{ label: "Register for Free", href: "/register" }}
-        secondary={{ label: "Become a Sponsor", href: "/sponsors" }}
-      />
-      <Partners />
+      <SponsorsPreview />
       <Faq />
+      <CtaBand />
     </>
   );
 }

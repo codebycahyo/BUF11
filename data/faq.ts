@@ -2,27 +2,34 @@ import type { FaqItem } from "@/types";
 
 export const faqs: FaqItem[] = [
   {
-    q: "Who should attend BUF 2026?",
-    a: "BUF 2026 is designed for university students, prospective undergraduates, international visitors, career-switchers and companies seeking top talent. Whether you're exploring degrees, scholarships or partnerships, there's a track for you.",
+    num: "01",
+    q: "Apa itu Bamsayota University Fair (BUF) #11?",
+    a: "BUF #11 adalah pameran pendidikan tinggi SMA Negeri 1 Bambanglipuro untuk membantu siswa memperoleh informasi terpercaya mengenai program studi, biaya, fasilitas, beasiswa, dan peluang di berbagai perguruan tinggi.",
   },
   {
-    q: "How much does registration cost?",
-    a: "General admission is completely free for students. Simply register to reserve your spot — limited seats are available for exclusive masterclasses and VIP admissions sessions.",
+    num: "02",
+    q: "Kapan dan di mana BUF #11 berlangsung?",
+    a: "BUF #11 diselenggarakan pada Selasa–Rabu, 19–20 Januari 2027 mulai pukul 07.00 WIB bertempat di SMA Negeri 1 Bambanglipuro, Jl. Samas Km. 18, Bambanglipuro, Bantul, DI Yogyakarta.",
   },
   {
-    q: "Where and when does the fair take place?",
-    a: "BUF 2026 runs March 12–14, 2026 at the Grand Convention Center, with a parallel virtual campus experience for international attendees who cannot travel.",
+    num: "03",
+    q: "Siapa yang boleh hadir di BUF #11?",
+    a: "Sasaran utama kegiatan adalah siswa kelas XII SMA Negeri 1 Bambanglipuro, serta diikuti pula oleh siswa kelas X dan XI. Khusus hari kedua (Rabu, 20 Januari 2027), acara terbuka untuk peserta eksternal dan umum.",
   },
   {
-    q: "Can I meet admissions officers directly?",
-    a: "Yes. Our Global Admissions Roundtable and one-on-one clinics connect you directly with admissions officers from institutions across five continents.",
+    num: "04",
+    q: "Kampus mana saja yang ikut dan bagaimana cara bertemu perwakilannya?",
+    a: "Terdapat 30 institusi peserta yang terdiri dari PTN, PTS, Politeknik, dan Sekolah Tinggi. Pengunjung dapat mengunjungi stand tiap perguruan tinggi yang dijaga langsung oleh mahasiswa perwakilannya saat sesi Expo.",
   },
   {
-    q: "What scholarships are available?",
-    a: "Partner institutions offer full and partial funding through programs like the Visionary Fellowship and Global Impact Grant, with awards up to $50,000 for qualifying students.",
+    num: "05",
+    q: "Apakah ada biaya masuk atau informasi mengenai beasiswa?",
+    a: "Selama expo berlangsung, siswa dapat memperoleh informasi mengenai beasiswa dan bantuan keuangan langsung di stand kampus maupun sesi talkshow. Untuk kepastian biaya masuk pengunjung eksternal, silakan konfirmasi langsung kepada narahubung panitia.",
+    note: "Informasi biaya masuk menunggu konfirmasi final panitia.",
   },
   {
-    q: "How can my company become a sponsor?",
-    a: "We offer four partnership tiers — Silver, Gold, Platinum and Crystal — each with tailored branding, recruitment and speaking opportunities. Visit our Sponsors page or email partners@buf2026.edu.",
+    num: "06",
+    q: "Bagaimana perusahaan atau instansi menjadi sponsor BUF #11?",
+    a: "Sponsor dapat bekerja sama melalui bentuk Barter, Dana, atau Donatur dengan 5 pilihan paket (Diamond, Platinum, Gold, Silver, dan Bronze). Hubungi Koordinator Sponsorship (Anita) di +62 895-6343-39337.",
   },
 ];

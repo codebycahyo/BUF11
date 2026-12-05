@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { site } from "@/lib/site";
 
 export const runtime = "edge";
-export const alt = `${site.name} — ${site.tagline}`;
+export const alt = `${site.fullName} — ${site.theme}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -16,59 +16,55 @@ export default function OpengraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg,#0B0B12 0%,#1B1740 55%,#3C2CA6 100%)",
+          background: "#2535F5",
           padding: "72px",
           color: "white",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div
+              style={{
+                width: 58,
+                height: 58,
+                borderRadius: 16,
+                background: "#F7D117",
+                color: "#101A8C",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 28,
+                fontWeight: 900,
+              }}
+            >
+              11
+            </div>
+            <div style={{ fontSize: 30, fontWeight: 800 }}>BUF #11</div>
+          </div>
           <div
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 16,
-              background: "#0B0B12",
-              border: "1px solid rgba(255,255,255,0.15)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 26,
+              padding: "10px 22px",
+              borderRadius: 999,
+              background: "#F7D117",
+              color: "#101A8C",
+              fontSize: 20,
               fontWeight: 800,
-              color: "#B0A3FF",
             }}
           >
-            B
-          </div>
-          <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: -0.5 }}>
-            BUF 2026
+            @buf.11_
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              fontSize: 20,
-              color: "#B0A3FF",
-              textTransform: "uppercase",
-              letterSpacing: 3,
-            }}
-          >
-            Bamsayota University Fair
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <div style={{ fontSize: 24, fontWeight: 700, color: "#FFF8CC" }}>
+            Bamsayota University Fair ke-11 · SMA Negeri 1 Bambanglipuro
           </div>
-          <div
-            style={{
-              fontSize: 82,
-              fontWeight: 800,
-              lineHeight: 1.02,
-              letterSpacing: -2,
-              maxWidth: 900,
-            }}
-          >
-            The Future of Education is Here.
+          <div style={{ fontSize: 72, fontWeight: 900, lineHeight: 1.05, maxWidth: 980 }}>
+            You&apos;re On Your Own Now!
+          </div>
+          <div style={{ fontSize: 32, fontWeight: 700, color: "#F7D117" }}>
+            Melangkah Mandiri, Tumbuh Berdikari
           </div>
         </div>
 
@@ -78,14 +74,14 @@ export default function OpengraphImage() {
             justifyContent: "space-between",
             alignItems: "center",
             fontSize: 24,
-            color: "rgba(255,255,255,0.75)",
+            color: "#FFF8CC",
           }}
         >
-          <div>50+ Universities · 15 Countries</div>
-          <div>March 12–14, 2026</div>
+          <div>30 Institusi Peserta · Talkshow · Hiburan</div>
+          <div>19–20 Januari 2027</div>
         </div>
       </div>
     ),
-    { ...size },
+    { ...size }
   );
 }

@@ -1,26 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Fraunces } from "next/font/google";
+import { Inter, Syne } from "next/font/google";
 import "./globals.css";
 import { site } from "@/lib/site";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { SmoothScroll } from "@/components/layout/smooth-scroll";
+import { CookieBanner } from "@/components/layout/cookie-banner";
 
 const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
   display: "swap",
 });
 
-const fraunces = Fraunces({
+const syne = Syne({
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display",
   display: "swap",
-  axes: ["opsz"],
 });
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#0A0A0A",
   width: "device-width",
   initialScale: 1,
 };
@@ -28,32 +30,34 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} — ${site.tagline}`,
+    default: `${site.fullName} — ${site.theme}`,
     template: `%s · ${site.name}`,
   },
   description: site.description,
   keywords: [
-    "university fair",
-    "education fair 2026",
-    "scholarships",
-    "study abroad",
-    "BUF 2026",
     "Bamsayota University Fair",
-    "international universities",
+    "BUF #11",
+    "BUF 11",
+    "SMA Negeri 1 Bambanglipuro",
+    "Bambanglipuro",
+    "You're On Your Own Now",
+    "Pameran Kampus Bantul",
+    "Beasiswa Kuliah",
   ],
-  authors: [{ name: site.fullName }],
-  creator: site.fullName,
+  authors: [{ name: `Panitia ${site.fullName}` }],
+  creator: `Panitia ${site.fullName}`,
   openGraph: {
     type: "website",
+    locale: "id_ID",
     url: site.url,
-    title: `${site.name} — ${site.tagline}`,
+    title: `${site.fullName} — ${site.theme}`,
     description: site.description,
-    siteName: site.name,
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: site.name }],
+    siteName: site.fullName,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: site.fullName }],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${site.name} — ${site.tagline}`,
+    title: `${site.fullName} — ${site.theme}`,
     description: site.description,
     images: ["/opengraph-image"],
   },
@@ -65,18 +69,21 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable}`}>
-      <body>
-        <SmoothScroll />
+    <html lang="id" className={`${inter.variable} ${syne.variable}`}>
+      <body className="bg-canvas text-ink antialiased selection:bg-ink selection:text-white">
         <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-white"
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-[100] bg-ink text-white px-4 py-2 rounded-md text-sm font-semibold"
         >
-          Skip to content
+          Langsung ke konten
         </a>
+        <SmoothScroll />
         <Navbar />
-        <main id="main">{children}</main>
+        <main id="main-content" className="min-h-[60vh]">
+          {children}
+        </main>
         <Footer />
+        <CookieBanner />
       </body>
     </html>
   );

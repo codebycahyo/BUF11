@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { archive } from "@/data/archive";
 import { gallery } from "@/data/gallery";
-import { Reveal } from "@/components/common/reveal";
 import { PageHero } from "@/components/common/page-hero";
-import { SectionHeading } from "@/components/ui/section-heading";
-import { CtaBand } from "@/components/home/cta-band";
+import { BufPenMark } from "@/components/common/buf-graphics";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Archive — A Decade of Excellence",
-  description:
-    "Explore the evolution of the Bamsayota University Fair through the years, from its humble beginnings to the premier educational event in the region.",
+  title: "Arsip BUF #1–#10",
+  description: `Rekam jejak perjalanan edisi sebelumnya ${site.fullName} di ${site.location}.`,
 };
 
 export default function ArchivePage() {
@@ -17,76 +16,56 @@ export default function ArchivePage() {
     <>
       <PageHero
         align="center"
-        eyebrow="BUF Legacy"
-        title={<>A decade of academic excellence.</>}
-        description="Explore the evolution of Bamsayota University Fair through the years, from its humble beginnings to the premier educational event in the region."
+        eyebrow="Arsip Perjalanan"
+        title="Jejak Langkah Menuju BUF #11"
+        description={`Menelusuri perjalanan Bamsayota University Fair dari edisi awal hingga menuju penyelenggaraan ke-11 di ${site.location}.`}
       />
 
       {/* Timeline */}
-      <section className="py-16 sm:py-24">
+      <section className="py-16 sm:py-20 bg-cream border-b border-line">
         <div className="container-x">
-          <div className="relative mx-auto max-w-5xl">
+          <div className="relative mx-auto max-w-4xl">
             <div
               aria-hidden
-              className="absolute left-4 top-0 h-full w-px bg-line md:left-1/2 md:-translate-x-1/2"
+              className="absolute left-4 top-0 h-full w-0.5 bg-line md:left-1/2 md:-translate-x-1/2"
             />
-            <div className="space-y-14 md:space-y-24">
+            <div className="space-y-10 md:space-y-14">
               {archive.map((item, i) => {
                 const flip = i % 2 === 1;
                 return (
                   <div
                     key={item.year}
-                    className="relative grid gap-6 md:grid-cols-2 md:items-center md:gap-14"
+                    className="relative grid gap-6 md:grid-cols-2 md:items-center md:gap-12"
                   >
                     <span
                       aria-hidden
-                      className="absolute left-4 top-3 z-10 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-iris-600 ring-4 ring-white md:left-1/2"
+                      className="absolute left-4 top-5 z-10 h-4 w-4 -translate-x-1/2 rounded-full bg-cream border border-line md:left-1/2"
                     />
-                    <Reveal
-                      direction={flip ? "left" : "right"}
-                      className={`ml-10 md:ml-0 ${flip ? "md:order-2" : ""}`}
-                    >
-                      <div className="relative">
-                        <span className="pointer-events-none absolute -top-10 left-0 font-display text-7xl font-semibold text-iris-100 sm:text-8xl">
-                          {item.year}
-                        </span>
-                        <h2 className="relative font-display text-2xl font-semibold text-ink sm:text-3xl">
-                          {item.title}
-                        </h2>
-                        <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-muted sm:text-[15px]">
-                          {item.description}
-                        </p>
-                        <div className="mt-6 flex gap-3">
-                          {item.metrics.map((m) => (
-                            <div
-                              key={m.label}
-                              className="rounded-xl border border-line bg-mist px-4 py-3"
-                            >
-                              <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">
-                                {m.label}
-                              </p>
-                              <p className="mt-0.5 font-display text-lg font-semibold text-ink">
-                                {m.value}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </Reveal>
+                    <div className={`ml-10 md:ml-0 ${flip ? "md:order-2" : ""}`}>
+                      <span className="inline-block px-3 py-1 rounded-full bg-cream text-ink  font-mono text-xs font-semibold mb-3">
+                        {item.year}
+                      </span>
+                      <h2 className="font-display text-2xl font-semibold text-ink mb-2">
+                        {item.title}
+                      </h2>
+                      <p className="text-sm leading-relaxed text-ink-muted">
+                        {item.description}
+                      </p>
+                    </div>
 
-                    <Reveal
-                      direction={flip ? "right" : "left"}
-                      className={`ml-10 md:ml-0 ${flip ? "md:order-1" : ""}`}
-                    >
-                      <div className="relative aspect-[16/10] overflow-hidden rounded-[1.5rem] shadow-card">
-                        <div
-                          className="absolute inset-0 transition-transform duration-700 hover:scale-105"
-                          style={{ background: item.gradient }}
-                        />
-                        <div className="grain absolute inset-0 opacity-[0.1]" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+                    <div className={`ml-10 md:ml-0 ${flip ? "md:order-1" : ""}`}>
+                      <div className="rounded-lg  bg-white p-6 shadow-soft flex items-center justify-between gap-4">
+                        <div>
+                          <span className="text-xs font-semibold uppercase text-ink-muted block mb-1">
+                            Dokumentasi Arsip
+                          </span>
+                          <span className="font-display font-semibold text-base text-ink">
+                            {item.year} · {site.location}
+                          </span>
+                        </div>
+                        <BufPenMark className="w-11 h-11 shrink-0" />
                       </div>
-                    </Reveal>
+                    </div>
                   </div>
                 );
               })}
@@ -95,35 +74,42 @@ export default function ArchivePage() {
         </div>
       </section>
 
-      {/* Moments in History */}
-      <section className="bg-mist py-20 sm:py-24">
+      {/* Moments Preview */}
+      <section className="py-16 bg-white">
         <div className="container-x">
-          <SectionHeading
-            title="Moments in History"
-            description="A curated selection of captured memories."
-          />
-          <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
-            {gallery.slice(0, 4).map((g, i) => (
-              <Reveal key={g.title} delay={i * 0.06}>
-                <div className="relative aspect-square overflow-hidden rounded-2xl shadow-soft">
-                  <div
-                    className="absolute inset-0 transition-transform duration-700 hover:scale-110"
-                    style={{ background: g.gradient }}
-                  />
-                  <div className="grain absolute inset-0 opacity-[0.1]" />
-                </div>
-              </Reveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <span className="eyebrow mb-3">Arsip Visual</span>
+              <h2 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
+                Sorotan Momen BUF
+              </h2>
+            </div>
+            <Link
+              href="/gallery"
+              className="min-h-[44px] inline-flex items-center font-semibold text-sm text-ink-muted hover:underline"
+            >
+              Lihat halaman Gallery →
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {gallery.slice(0, 4).map((g) => (
+              <Link
+                key={g.title}
+                href="/gallery"
+                className="rounded-md border border-line/20 bg-cream/55 hover:bg-cream p-5 transition-colors flex flex-col justify-between min-h-[150px]"
+              >
+                <span className="inline-block w-fit px-2.5 py-1 rounded-full bg-cream text-ink  text-[11px] font-semibold">
+                  {g.category}
+                </span>
+                <span className="font-display font-semibold text-base text-ink mt-4">
+                  {g.title}
+                </span>
+              </Link>
             ))}
           </div>
         </div>
       </section>
-
-      <CtaBand
-        title="Ready for the 2026 chapter?"
-        description="Join thousands of students and educators as we write the next page of academic history together."
-        primary={{ label: "Register for BUF 2026", href: "/register" }}
-        secondary={{ label: "Download 2025 Report", href: "/sponsors" }}
-      />
     </>
   );
 }

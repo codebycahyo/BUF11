@@ -2,47 +2,27 @@ import type { ArchiveYear } from "@/types";
 
 export const archive: ArchiveYear[] = [
   {
-    year: "2025",
-    title: "The Innovation Peak",
+    year: "BUF #10",
+    title: "Bamsayota University Fair #10",
     description:
-      "Introduced AI-driven counselor matching and the first-ever virtual campus immersive reality tour, setting new standards for the hybrid fair experience.",
-    metrics: [
-      { label: "Visitors", value: "15,000+" },
-      { label: "Unis", value: "120" },
-    ],
-    gradient: "linear-gradient(135deg,#0EA5E9,#2563EB,#4338CA)",
+      "Penyelenggaraan edisi ke-10 di SMA Negeri 1 Bambanglipuro yang mempertemukan siswa dengan perwakilan perguruan tinggi serta sesi berbagi informasi perkuliahan.",
   },
   {
-    year: "2024",
-    title: "Expanding Horizons",
+    year: "BUF #9",
+    title: "Bamsayota University Fair #9",
     description:
-      "The fair doubled in size, moving to the Grand Convention Center. We launched the Scholarship Bridge program, connecting 500+ students with full funding opportunities.",
-    metrics: [
-      { label: "Funding", value: "$2.4M" },
-      { label: "Countries", value: "18" },
-    ],
-    gradient: "linear-gradient(135deg,#7C3AED,#9333EA,#C026D3)",
+      "Melanjutkan tradisi pameran pendidikan tinggi tahunan untuk memperluas wawasan siswa kelas X, XI, dan XII mengenai pilihan kampus dan jurusan.",
   },
   {
-    year: "2023",
-    title: "The Foundation",
+    year: "BUF #8",
+    title: "Bamsayota University Fair #8",
     description:
-      "Rebranding to the BUF identity we know today. We focused on artisanal workshop sessions and one-on-one portfolio reviews with world-class educators.",
-    metrics: [
-      { label: "Reviews", value: "1,200" },
-      { label: "Workshops", value: "45" },
-    ],
-    gradient: "linear-gradient(135deg,#0D9488,#0891B2,#0369A1)",
+      "Wadah interaksi langsung siswa dengan mahasiswa perwakilan universitas dalam mengenal prodi, biaya kuliah, dan peluang beasiswa.",
   },
   {
-    year: "2022",
-    title: "Genesis",
+    year: "BUF #1–#7",
+    title: "Fondasi Awal Bamsayota University Fair",
     description:
-      "Where it all started. A local initiative that saw 50 universities gather to inspire the next generation of leaders. The spark that ignited a movement.",
-    metrics: [
-      { label: "Initial Unis", value: "50" },
-      { label: "Attendees", value: "2,000" },
-    ],
-    gradient: "linear-gradient(135deg,#D97706,#EA580C,#B45309)",
+      "Rangkaian tujuh edisi awal yang membangun jembatan informasi pendidikan lanjutan bagi pelajar SMA Negeri 1 Bambanglipuro.",
   },
 ];

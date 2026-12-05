@@ -1,104 +1,94 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { site, nav } from "@/lib/site";
+import { site } from "@/lib/site";
 import { Logo } from "@/components/layout/logo";
 
 const columns = [
   {
-    title: "Platform",
+    title: "Navigasi",
     links: [
-      { label: "Directory", href: "/directory" },
-      { label: "Sponsors", href: "/sponsors" },
-      { label: "Privacy Policy", href: "#" },
-      { label: "Terms of Service", href: "#" },
+      { label: "Rangkaian acara", href: "/acara" },
+      { label: "Directory kampus", href: "/directory" },
+      { label: "Sponsorship", href: "/sponsors" },
+      { label: "Galeri", href: "/gallery" },
+      { label: "Arsip BUF", href: "/archive" },
     ],
   },
   {
-    title: "Support",
+    title: "Informasi",
     links: [
-      { label: "Contact Us", href: "/register" },
-      { label: "Press Kit", href: "#" },
-      { label: "Gallery", href: "/gallery" },
-      { label: "Archive", href: "/archive" },
+      { label: "Panitia", href: "/panitia" },
+      { label: "Kontak", href: "/kontak" },
+      { label: "Konfirmasi peserta", href: "/register" },
+      { label: "Privasi", href: "/privasi" },
+      { label: "Ketentuan", href: "/ketentuan" },
+      { label: "Portal SMANSABA", href: site.schoolUrl },
     ],
   },
-];
-
-const socials = [
-  { label: "Instagram", href: site.social.instagram },
-  { label: "LinkedIn", href: site.social.linkedin },
-  { label: "X", href: site.social.x },
-  { label: "YouTube", href: site.social.youtube },
 ];
 
 export function Footer() {
   return (
-    <footer className="relative mt-24 overflow-hidden border-t border-line bg-white">
+    <footer className="border-t border-line bg-ink text-white mt-20">
       <div className="container-x py-16 sm:py-20">
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr_1fr]">
-          <div className="max-w-sm">
-            <Logo />
-            <p className="mt-5 text-sm leading-relaxed text-ink-muted">
-              The premier university fair connecting future leaders with global
-              institutions of excellence.
+        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+          <div className="max-w-md">
+            <Logo invert />
+            <p className="mt-5 text-sm text-white/80 leading-relaxed">{site.tagline}</p>
+            <p className="mt-2 text-sm text-white/70">
+              {site.dates} · {site.location}
             </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {socials.map((s) => (
-                <Link
-                  key={s.label}
-                  href={s.href}
-                  className="inline-flex items-center gap-1 rounded-full border border-line px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-iris-300 hover:text-iris-700"
-                >
-                  {s.label}
-                  <ArrowUpRight className="h-3 w-3" />
-                </Link>
-              ))}
-            </div>
+            <a
+              href={site.social.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-6 min-h-[44px] inline-flex items-center gap-2 text-sm font-medium text-white hover:underline"
+            >
+              Instagram {site.instagramHandle}
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
           </div>
 
           {columns.map((col) => (
             <div key={col.title}>
-              <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink">
-                {col.title}
-              </h3>
-              <ul className="mt-5 space-y-3">
-                {col.links.map((link) => (
-                  <li key={link.label}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-ink-muted transition-colors hover:text-iris-700"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
+              <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-white/50 mb-4">{col.title}</h4>
+              <ul className="space-y-2.5">
+                {col.links.map((link) => {
+                  const isExternal = link.href.startsWith("http");
+                  return (
+                    <li key={link.label}>
+                      {isExternal ? (
+                        <a
+                          href={link.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-white/85 hover:text-white hover:underline inline-flex items-center gap-1"
+                        >
+                          {link.label}
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </a>
+                      ) : (
+                        <Link href={link.href} className="text-sm text-white/85 hover:text-white hover:underline">
+                          {link.label}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}
         </div>
 
-        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-line pt-8 sm:flex-row sm:items-center">
-          <p className="text-sm text-iris-700">
-            © 2026 Bamsayota University Fair. All rights reserved.
+        <div className="mt-14 pt-8 border-t border-white/15 flex flex-col sm:flex-row justify-between gap-4 text-xs text-white/50">
+          <p>© {new Date().getFullYear()} Panitia {site.fullName} · SMAN 1 Bambanglipuro</p>
+          <p>
+            <a href={`mailto:${site.contactEmail}`} className="hover:text-white">
+              {site.contactEmail}
+            </a>
           </p>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="text-sm text-ink-muted transition-colors hover:text-ink"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
         </div>
       </div>
-
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-40 left-1/2 h-72 w-[80%] -translate-x-1/2 rounded-full bg-iris-200/30 blur-[130px]"
-      />
     </footer>
   );
 }

@@ -1,34 +1,53 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Maximize2 } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 import { gallery, galleryFilters } from "@/data/gallery";
 import { cn } from "@/lib/utils";
 
-export function GalleryGrid() {
-  const [active, setActive] = useState("All Moments");
+const ease = [0.22, 1, 0.36, 1] as const;
 
-  const filtered = useMemo(
-    () =>
-      active === "All Moments"
-        ? gallery
-        : gallery.filter((g) => g.category === active),
-    [active],
-  );
+export function GalleryGrid() {
+  const [active, setActive] = useState("Semua Momen");
+  const reduced = useReducedMotion();
+
+  const filtered =
+    active === "Semua Momen" ? gallery : gallery.filter((g) => g.category === active);
 
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
+      <div
+        className="mb-8 rounded-xl border border-line bg-cream/60 p-4 sm:p-5"
+        role="status"
+      >
+        <p className="text-sm text-ink">
+          Foto dokumentasi diunggah setelah acara. Di bawah: kategori yang akan tampil.
+        </p>
+        <Link
+          href="/kontak"
+          className="mt-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-ink underline-offset-2 hover:underline focus-ring rounded"
+        >
+          Hubungi panitia
+        </Link>
+      </div>
+
+      <div
+        className="mb-6 flex gap-2 overflow-x-auto pb-1 snap-x snap-mandatory sm:flex-wrap sm:overflow-visible"
+        role="group"
+        aria-label="Filter dokumentasi"
+      >
         {galleryFilters.map((f) => (
           <button
             key={f}
+            type="button"
             onClick={() => setActive(f)}
+            aria-pressed={active === f}
             className={cn(
-              "rounded-full border px-4 py-2 text-sm font-medium transition-all focus-ring",
+              "shrink-0 snap-start min-h-[44px] rounded-md border-2 px-4 py-2 text-xs sm:text-sm font-semibold transition-colors focus-ring",
               active === f
-                ? "border-transparent bg-iris-600 text-white shadow-soft"
-                : "border-line bg-white text-ink-muted hover:border-iris-200 hover:text-ink",
+                ? "border-line bg-ink text-white"
+                : "border-line bg-white text-ink hover:border-ink/35"
             )}
           >
             {f}
@@ -36,51 +55,41 @@ export function GalleryGrid() {
         ))}
       </div>
 
-      <motion.div
-        layout
-        className="mt-10 grid auto-rows-[220px] grid-cols-2 gap-4 sm:auto-rows-[260px] lg:grid-cols-3"
-      >
-        <AnimatePresence mode="popLayout">
-          {filtered.map((g) => (
-            <motion.div
-              key={g.title}
-              layout
-              initial={{ opacity: 0, scale: 0.94 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.94 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className={cn(
-                "group relative overflow-hidden rounded-2xl shadow-card",
-                g.span === "tall" && "row-span-2",
-                g.span === "wide" && "sm:col-span-2",
-              )}
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border-2 border-dashed border-line bg-white p-10 text-center">
+          <p className="font-semibold text-ink">Belum ada momen di kategori ini</p>
+          <button
+            type="button"
+            onClick={() => setActive("Semua Momen")}
+            className="mt-4 min-h-[44px] rounded-md bg-ink px-5 py-2.5 text-xs font-semibold text-white focus-ring"
+          >
+            Tampilkan semua kategori
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((item, idx) => (
+            <motion.article
+              key={item.title}
+              initial={reduced ? false : { opacity: 0, y: 14 }}
+              whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-24px" }}
+              transition={{ duration: 0.45, delay: Math.min(idx * 0.06, 0.24), ease }}
+              className="flex min-h-[200px] flex-col justify-between rounded-xl border border-line bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft"
             >
-              <div
-                className="absolute inset-0 transition-transform duration-700 group-hover:scale-110"
-                style={{ background: g.gradient }}
-              />
-              <div className="grain absolute inset-0 opacity-[0.1]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-100" />
-              <div className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white opacity-0 backdrop-blur-md transition-opacity duration-500 group-hover:opacity-100">
-                <Maximize2 className="h-4 w-4" />
-              </div>
-              <div className="absolute inset-x-0 bottom-0 p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/70">
-                  {g.category}
-                </p>
-                <p className="text-sm font-semibold text-white">{g.title}</p>
-              </div>
-            </motion.div>
+              <span className="w-fit rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink">
+                {item.category}
+              </span>
+              <a href="#" className="block pt-6" onClick={(e) => e.preventDefault()}>
+                <h2 className="font-display text-xl font-semibold leading-snug text-ink">
+                  {item.title}
+                </h2>
+                <p className="mt-2 text-sm text-ink-muted">Segera diunggah.</p>
+              </a>
+            </motion.article>
           ))}
-        </AnimatePresence>
-      </motion.div>
-
-      <div className="mt-12 flex justify-center">
-        <button className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-6 py-3 text-sm font-semibold text-ink shadow-soft transition-all hover:border-iris-300 hover:text-iris-700 focus-ring">
-          View More Archive
-          <ChevronDown className="h-4 w-4" />
-        </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,70 +1,78 @@
 import type { Metadata } from "next";
-import { CalendarDays, MapPin, Ticket, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { CalendarDays, MapPin, Users } from "lucide-react";
+import { PageHero } from "@/components/common/page-hero";
 import { site } from "@/lib/site";
-import { Reveal } from "@/components/common/reveal";
-import { GradientMesh } from "@/components/common/gradient-mesh";
 import { RegisterForm } from "@/components/register-form";
 
 export const metadata: Metadata = {
-  title: "Register for BUF 2026",
-  description:
-    "Reserve your free spot at the Bamsayota University Fair 2026. Connect with 50+ global universities, unlock scholarships and shape your future.",
+  title: "Konfirmasi Kehadiran & Informasi Peserta",
+  description: `Informasi kehadiran peserta dan kontak panitia ${site.fullName} di ${site.location}.`,
 };
 
 const highlights = [
-  { icon: CalendarDays, label: site.dates, sub: "Three full days" },
-  { icon: MapPin, label: site.location, sub: "+ Virtual campus" },
-  { icon: Ticket, label: "Free admission", sub: "Students & visitors" },
+  { icon: CalendarDays, label: site.dates, sub: `${site.startTime} · 2 hari kegiatan` },
+  { icon: MapPin, label: site.location, sub: site.address },
+  { icon: Users, label: "Sasaran Peserta", sub: site.audienceSummary },
 ];
 
 export default function RegisterPage() {
   return (
-    <section className="relative overflow-hidden pt-32 pb-20 sm:pt-40">
-      <GradientMesh className="opacity-50" />
-      <div className="container-x relative">
-        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-          <div>
-            <Reveal>
-              <span className="eyebrow">
-                <Sparkles className="h-3.5 w-3.5" />
-                Registration Open
-              </span>
-            </Reveal>
-            <Reveal delay={0.05}>
-              <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.02] tracking-tight text-ink text-balance sm:text-5xl">
-                Secure your seat at BUF 2026
-              </h1>
-            </Reveal>
-            <Reveal delay={0.1}>
-              <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink-muted sm:text-base">
-                Join thousands of students and academic pioneers. Registration is
-                free — limited seats are available for exclusive masterclasses and
-                VIP admissions sessions.
-              </p>
-            </Reveal>
+    <>
+      <PageHero
+        eyebrow="Informasi Peserta"
+        title="Konfirmasi & Tanya Panitia BUF #11"
+        description="Isi form, kirim WA ke panitia. Sponsor & lainnya lewat kontak."
+      >
+        <Link href="#form-konfirmasi" className="btn-secondary">
+          Langsung ke formulir
+        </Link>
+      </PageHero>
 
-            <div className="mt-9 space-y-3">
-              {highlights.map((h, i) => (
-                <Reveal key={h.label} delay={0.14 + i * 0.06}>
-                  <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-4 shadow-soft">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-iris-100 bg-iris-50 text-iris-600">
-                      <h.icon className="h-5 w-5" />
+      <section className="py-12 sm:py-16 bg-cream border-b border-line">
+        <div className="container-x">
+          <div className="grid gap-10 lg:grid-cols-12 lg:gap-12 items-start">
+            <div
+              id="form-konfirmasi"
+              className="lg:col-span-7 order-1 lg:order-2 scroll-mt-28"
+            >
+              <RegisterForm />
+            </div>
+
+            <aside className="lg:col-span-5 order-2 lg:order-1 space-y-4">
+              <div>
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  Ringkasan acara
+                </h2>
+                <p className="mt-2 text-sm text-ink-muted leading-relaxed">
+                  Butuh narahubung langsung? Buka{" "}
+                  <Link href="/kontak" className="font-semibold text-ink underline-offset-2 hover:underline">
+                    Kontak Panitia
+                  </Link>
+                  .
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {highlights.map((h) => (
+                  <div
+                    key={h.label}
+                    className="flex items-start gap-4 rounded-lg border border-line bg-white p-4 shadow-soft"
+                  >
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line/25 bg-cream text-ink">
+                      <h.icon className="h-5 w-5" aria-hidden />
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold text-ink">{h.label}</p>
-                      <p className="text-xs text-ink-muted">{h.sub}</p>
+                      <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">{h.sub}</p>
                     </div>
                   </div>
-                </Reveal>
-              ))}
-            </div>
+                ))}
+              </div>
+            </aside>
           </div>
-
-          <Reveal direction="left">
-            <RegisterForm />
-          </Reveal>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

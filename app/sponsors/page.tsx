@@ -1,204 +1,179 @@
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  Download,
-  FileText,
-  Mail,
-  Phone,
-  Package,
-  Handshake,
-} from "lucide-react";
+import { Phone } from "lucide-react";
 import { site } from "@/lib/site";
-import { industryLeaders } from "@/data/sponsors";
-import { Reveal } from "@/components/common/reveal";
-import { Button } from "@/components/ui/button";
-import { Magnetic } from "@/components/common/magnetic";
-import { GradientMesh } from "@/components/common/gradient-mesh";
-import { Marquee } from "@/components/common/marquee";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { officialSponsors, sponsorAdvantages, sponsorRules } from "@/data/sponsors";
+import { PageHero } from "@/components/common/page-hero";
 import { AudienceReach } from "@/components/sponsors/reach";
 import { StrategicTiers } from "@/components/sponsors/tiers";
+import type { SponsorTierName } from "@/types";
 
 export const metadata: Metadata = {
-  title: "Sponsors — Elevate Your Brand",
-  description:
-    "Connect with the next generation of global leaders, innovators and academic pioneers. BUF 2026 offers unparalleled corporate exposure and talent acquisition opportunities.",
+  title: "Sponsorship & Mitra",
+  description: `Informasi paket sponsorship (Diamond hingga Bronze), bentuk kerja sama, dan ketentuan sponsor ${site.fullName}.`,
 };
 
-const files = [
-  { icon: FileText, name: "Prospectus_2026.pdf", size: "4.3 MB" },
-  { icon: Package, name: "Asset_Pack_v2.zip", size: "28.5 MB" },
-];
+const TIER_ORDER: SponsorTierName[] = ["Diamond", "Platinum", "Gold", "Silver", "Bronze"];
+
+const TIER_LOGO_BOX_SIZE: Record<SponsorTierName, string> = {
+  Diamond: "h-28 w-56",
+  Platinum: "h-24 w-48",
+  Gold: "h-20 w-40",
+  Silver: "h-16 w-32",
+  Bronze: "h-14 w-28",
+};
 
 export default function SponsorsPage() {
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden pt-32 sm:pt-40">
-        <GradientMesh className="opacity-50" />
-        <div className="container-x relative">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
-            <div>
-              <Reveal>
-                <span className="eyebrow">
-                  <Handshake className="h-3.5 w-3.5" />
-                  Partner with Excellence
-                </span>
-              </Reveal>
-              <Reveal delay={0.05}>
-                <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.02] tracking-tight text-ink text-balance sm:text-5xl lg:text-6xl">
-                  Elevate Your Brand at BUF 2026
-                </h1>
-              </Reveal>
-              <Reveal delay={0.1}>
-                <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-ink-muted sm:text-base">
-                  Connect with the next generation of global leaders, innovators
-                  and academic pioneers. Bamsayota University Fair offers
-                  unparalleled corporate exposure and talent acquisition
-                  opportunities.
-                </p>
-              </Reveal>
-              <Reveal delay={0.15}>
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <Magnetic>
-                    <Button href="#tiers" size="lg">
-                      View Partnership Tiers
-                      <ArrowRight className="h-4 w-4" />
-                    </Button>
-                  </Magnetic>
-                  <Button href="#mediakit" variant="outline" size="lg">
-                    <Download className="h-4 w-4" />
-                    Download Prospectus
-                  </Button>
-                </div>
-              </Reveal>
-            </div>
-
-            <Reveal direction="left">
-              <div className="relative">
-                <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-ink via-iris-900 to-violet-600 shadow-float">
-                  <div className="grain absolute inset-0 opacity-[0.1]" />
-                  <div className="absolute inset-0 grid place-items-center">
-                    <Handshake className="h-24 w-24 text-white/20" />
-                  </div>
-                </div>
-                <div className="absolute -bottom-5 left-6 rounded-2xl border border-line bg-white px-5 py-4 shadow-card">
-                  <p className="font-display text-2xl font-semibold text-ink">15k+</p>
-                  <p className="text-[11px] uppercase tracking-wide text-ink-muted">
-                    Annual Attendees
-                  </p>
-                </div>
-              </div>
-            </Reveal>
-          </div>
+      <PageHero
+        eyebrow="Sponsorship & Kemitraan"
+        title="Jadi Bagian dari BUF #11"
+        description={`Bekerja sama dalam bentuk Barter, Dana, atau Donatur untuk menjangkau seluruh siswa ${site.location} dan pengunjung eksternal pada hari kedua.`}
+      >
+        <div className="flex flex-col sm:flex-row gap-3">
+          <a
+            href="#tiers"
+            className="min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-md bg-ink hover:bg-ink-soft text-white font-semibold text-sm border border-line shadow-soft"
+          >
+            Lihat Paket Sponsor →
+          </a>
+          <a
+            href={site.contacts.anita.waUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-white hover:bg-cream  text-ink font-semibold text-sm  shadow-soft"
+          >
+            <Phone className="h-4 w-4" />
+            <span>WhatsApp {site.contacts.anita.name}</span>
+          </a>
         </div>
-      </section>
+      </PageHero>
 
-      {/* Audience reach */}
-      <section className="mt-16 border-y border-line bg-mist py-20 sm:mt-24 sm:py-24">
+      {/* Bentuk Kerja Sama */}
+      <section className="py-14 bg-white border-b border-line">
         <div className="container-x">
-          <SectionHeading
-            align="center"
-            title="Unrivaled Audience Reach"
-            description="Data-driven insights into our diverse and highly engaged student and professional demographic."
-            className="mx-auto items-center"
-          />
-          <div className="mt-12">
-            <AudienceReach />
+          <div className="mb-8">
+            <h2 className="font-display font-semibold text-2xl sm:text-3xl text-ink">
+              Bentuk Kerja Sama Sponsorship
+            </h2>
           </div>
+          <AudienceReach />
         </div>
       </section>
 
-      {/* Tiers */}
-      <section id="tiers" className="scroll-mt-24 py-20 sm:py-24">
+      {/* Paket & Benefit */}
+      <section id="tiers" className="scroll-mt-24 py-16 bg-cream border-b border-line">
         <div className="container-x">
           <StrategicTiers />
         </div>
       </section>
 
-      {/* Media kit + contact */}
-      <section id="mediakit" className="scroll-mt-24 py-8 sm:py-12">
+      {/* Keuntungan & Peraturan */}
+      <section id="ketentuan" className="scroll-mt-24 py-16 bg-white border-b border-line">
         <div className="container-x">
-          <Reveal>
-            <div className="grid gap-8 rounded-[2rem] border border-line bg-mist p-6 shadow-soft sm:p-10 lg:grid-cols-[1.4fr_1fr]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-cream rounded-md p-6 sm:p-8 border border-line/20">
+              <h2 className="font-display font-semibold text-xl text-ink mb-4">
+                Keuntungan Menjadi Sponsor
+              </h2>
+              <ul className="space-y-3 text-sm text-ink-muted">
+                {sponsorAdvantages.map((adv) => (
+                  <li key={adv} className="flex items-start gap-2.5">
+                    <span className="w-2 h-2 rounded-full bg-ink mt-2 shrink-0" />
+                    <span>{adv}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="bg-cream rounded-md p-6 sm:p-8 border border-line/20 flex flex-col justify-between">
               <div>
-                <h2 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-                  Ready to lead with us?
+                <h2 className="font-display font-semibold text-xl text-ink mb-4">
+                  Peraturan Sponsorship
                 </h2>
-                <p className="mt-3 max-w-md text-[15px] text-ink-muted">
-                  Download our comprehensive media kit and partnership prospectus
-                  for 2026. It contains detailed demographics, floor plans and case
-                  studies from previous fairs.
-                </p>
-                <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                  {files.map((f) => (
-                    <button
-                      key={f.name}
-                      className="group flex items-center gap-3 rounded-2xl border border-line bg-white p-4 text-left shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-card focus-ring"
-                    >
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-iris-100 bg-iris-50 text-iris-600">
-                        <f.icon className="h-5 w-5" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-ink">
-                          {f.name}
-                        </span>
-                        <span className="text-xs text-ink-faint">{f.size}</span>
-                      </span>
-                      <Download className="h-4 w-4 text-ink-faint transition-colors group-hover:text-iris-600" />
-                    </button>
+                <ul className="space-y-3 text-sm text-ink-muted mb-6">
+                  {sponsorRules.map((rule) => (
+                    <li key={rule} className="flex items-start gap-2.5">
+                      <span className="w-2 h-2 rounded-full bg-cream  mt-2 shrink-0" />
+                      <span>{rule}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
 
-              <div className="rounded-2xl border border-line bg-white p-6 shadow-soft">
-                <h3 className="font-display text-lg font-semibold text-ink">
-                  Contact Relations
-                </h3>
-                <div className="mt-5 space-y-4">
-                  <a
-                    href={`mailto:${site.email}`}
-                    className="flex items-start gap-3 focus-ring rounded-lg"
-                  >
-                    <Mail className="mt-0.5 h-4 w-4 text-iris-600" />
-                    <span>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-                        Email Us
-                      </span>
-                      <span className="text-sm text-ink">{site.email}</span>
-                    </span>
-                  </a>
-                  <a
-                    href={`tel:${site.phone.replace(/[^+\d]/g, "")}`}
-                    className="flex items-start gap-3 focus-ring rounded-lg"
-                  >
-                    <Phone className="mt-0.5 h-4 w-4 text-iris-600" />
-                    <span>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-                        Direct Line
-                      </span>
-                      <span className="text-sm text-ink">{site.phone}</span>
-                    </span>
-                  </a>
-                </div>
-                <Button href="/register" variant="dark" className="mt-6 w-full">
-                  Schedule a Call
-                </Button>
-              </div>
+              <a
+                href={site.contacts.anita.waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[48px] px-5 py-3 rounded-md bg-white hover:bg-cream  text-ink  font-semibold text-sm text-center inline-flex items-center justify-center"
+              >
+                Hubungi Koordinator Sponsorship ({site.contacts.anita.phone}) →
+              </a>
             </div>
-          </Reveal>
+          </div>
         </div>
       </section>
 
-      {/* Trusted by */}
-      <section className="py-16 sm:py-20">
+      {/* Area Logo Sponsor */}
+      <section id="daftar-sponsor" className="scroll-mt-24 py-16 bg-cream">
         <div className="container-x">
-          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
-            Trusted by Global Industry Leaders
-          </p>
-        </div>
-        <div className="mt-8">
-          <Marquee items={industryLeaders} duration="28s" />
+          <div className="bg-white rounded-lg p-8 sm:p-12  text-center shadow-soft">
+            <span className="eyebrow mb-3">Sponsor Resmi</span>
+            <h2 className="font-display font-semibold text-2xl sm:text-3xl text-ink mb-4">
+              Daftar Sponsor BUF #11
+            </h2>
+
+            {officialSponsors.length === 0 ? (
+              <div className="max-w-xl mx-auto">
+                <p className="inline-block px-5 py-2 rounded-full bg-cream border border-line/20 font-display font-semibold text-ink-muted text-lg my-3">
+                  Segera hadir
+                </p>
+                <p className="text-sm sm:text-base text-ink-muted leading-relaxed mb-6">
+                  Logo sponsor resmi akan dikelompokkan per paket dari Diamond hingga Bronze dengan ukuran mengikuti hierarki paket setelah konfirmasi kerja sama.
+                </p>
+                <a
+                  href={site.contacts.anita.waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-md bg-ink hover:bg-ink-soft text-white font-semibold text-sm"
+                >
+                  Ajukan Kerja Sama Sponsorship ↗
+                </a>
+              </div>
+            ) : (
+              <div className="space-y-8 mt-6">
+                {TIER_ORDER.map((tierName) => {
+                  const list = officialSponsors.filter((s) => s.tier === tierName);
+                  if (list.length === 0) return null;
+                  return (
+                    <div key={tierName}>
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-4">
+                        Sponsor {tierName}
+                      </h3>
+                      <div className="flex flex-wrap justify-center gap-4">
+                        {list.map((s) => (
+                          <a
+                            key={s.id}
+                            href={s.url || "#daftar-sponsor"}
+                            target={s.url ? "_blank" : undefined}
+                            rel={s.url ? "noopener noreferrer" : undefined}
+                            className={`${TIER_LOGO_BOX_SIZE[tierName]} bg-cream/40  rounded-md p-4 flex items-center justify-center`}
+                          >
+                            <img
+                              src={s.logo}
+                              alt={`Logo ${s.name}`}
+                              loading="lazy"
+                              className="max-h-full max-w-full object-contain"
+                            />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </section>
     </>

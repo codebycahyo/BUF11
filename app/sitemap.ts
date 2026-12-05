@@ -4,14 +4,24 @@ import { universities } from "@/data/universities";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
-  const routes = ["", "/directory", "/archive", "/gallery", "/sponsors", "/register"].map(
-    (path) => ({
-      url: `${site.url}${path}`,
-      lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: path === "" ? 1 : 0.8,
-    }),
-  );
+  const routes = [
+    "",
+    "/acara",
+    "/directory",
+    "/sponsors",
+    "/gallery",
+    "/archive",
+    "/panitia",
+    "/kontak",
+    "/register",
+    "/privasi",
+    "/ketentuan",
+  ].map((path) => ({
+    url: `${site.url}${path}`,
+    lastModified: now,
+    changeFrequency: "weekly" as const,
+    priority: path === "" ? 1 : 0.8,
+  }));
 
   const unis = universities.map((u) => ({
     url: `${site.url}/directory/${u.slug}`,

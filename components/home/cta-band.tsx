@@ -1,60 +1,54 @@
-import { ArrowRight } from "lucide-react";
-import { Reveal } from "@/components/common/reveal";
-import { Button } from "@/components/ui/button";
-import { Magnetic } from "@/components/common/magnetic";
+"use client";
 
-export function CtaBand({
-  eyebrow = "Ready to define your path?",
-  title,
-  description,
-  primary,
-  secondary,
-}: {
-  eyebrow?: string;
-  title: string;
-  description: string;
-  primary: { label: string; href: string };
-  secondary: { label: string; href: string };
-}) {
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { Reveal } from "@/components/common/reveal";
+import { site } from "@/lib/site";
+
+export function CtaBand() {
   return (
-    <section className="py-8 sm:py-12">
+    <section className="py-16 sm:py-24 bg-canvas border-t border-line">
       <div className="container-x">
-        <Reveal>
-          <div className="relative overflow-hidden rounded-[2rem] bg-brand-gradient px-6 py-16 text-center shadow-glow sm:px-12 sm:py-20">
-            <div
-              aria-hidden
-              className="absolute -left-16 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-white/15 blur-3xl"
-            />
-            <div
-              aria-hidden
-              className="absolute -right-10 -top-10 h-56 w-56 rounded-full bg-violet-400/40 blur-3xl"
-            />
-            <div className="grain absolute inset-0 opacity-[0.08]" />
-            <div className="relative mx-auto max-w-2xl">
-              <h2 className="font-display text-3xl font-semibold leading-tight tracking-tight text-white text-balance sm:text-5xl">
-                {title}
+        <div className="relative rounded-2xl bg-ink overflow-hidden shadow-editorial">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-60"
+            aria-hidden
+            style={{
+              background:
+                "radial-gradient(ellipse 80% 60% at 90% 20%, rgba(29,78,216,0.35) 0%, transparent 55%), radial-gradient(ellipse 50% 40% at 10% 80%, rgba(255,255,255,0.08) 0%, transparent 50%)",
+            }}
+          />
+          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 p-8 sm:p-12 lg:p-14 items-center">
+            <Reveal className="lg:col-span-7 text-white">
+              <span className="inline-block px-3 py-1 rounded-full glass-panel-dark text-white text-xs font-semibold uppercase tracking-wider mb-5 border-white/20">
+                {site.dates}
+              </span>
+              <h2 className="display-section text-white text-balance">
+                Siap melangkah mandiri di BUF #11?
               </h2>
-              <p className="mx-auto mt-5 max-w-md text-[15px] leading-relaxed text-white/85 sm:text-base">
-                {description}
+              <p className="mt-4 text-base text-white/85 max-w-lg leading-relaxed">
+                Temui 30 perguruan tinggi di {site.location}. Konfirmasi kehadiran atau hubungi panitia
+                jika butuh info tambahan.
               </p>
-              <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                <Magnetic>
-                  <Button href={primary.href} variant="white" size="lg">
-                    {primary.label}
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Magnetic>
-                <Button
-                  href={secondary.href}
-                  size="lg"
-                  className="border border-white/40 bg-white/10 text-white hover:bg-white/20"
-                >
-                  {secondary.label}
-                </Button>
-              </div>
-            </div>
+            </Reveal>
+
+            <Reveal delay={0.1} className="lg:col-span-5 flex flex-col gap-3">
+              <Link
+                href="/register"
+                className="min-h-[52px] px-6 py-3.5 rounded-lg bg-white text-ink font-semibold text-sm inline-flex items-center justify-between group hover:bg-cream transition-colors"
+              >
+                Konfirmasi kehadiran
+                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+              <Link href="/directory" className="btn-glass-dark w-full sm:w-auto">
+                Directory 30 kampus
+              </Link>
+              <Link href="/kontak" className="btn-ghost text-white/90 hover:text-white px-2 justify-center sm:justify-start">
+                Hubungi panitia
+              </Link>
+            </Reveal>
           </div>
-        </Reveal>
+        </div>
       </div>
     </section>
   );
