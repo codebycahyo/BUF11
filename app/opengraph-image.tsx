@@ -26,19 +26,24 @@ export default function OpengraphImage() {
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <div
               style={{
-                width: 58,
-                height: 58,
-                borderRadius: 16,
-                background: "#F7D117",
-                color: "#101A8C",
+                width: 72,
+                height: 72,
+                borderRadius: 18,
+                background: "#FFFFFF",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 28,
-                fontWeight: 900,
+                padding: 8,
               }}
             >
-              11
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`${site.url}/logo-buf11.png`}
+                width={56}
+                height={56}
+                alt=""
+                style={{ objectFit: "contain" }}
+              />
             </div>
             <div style={{ fontSize: 30, fontWeight: 800 }}>BUF #11</div>
           </div>

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { BufPenMark } from "@/components/common/buf-graphics";
 
 export function Logo({
   className,
@@ -15,10 +14,15 @@ export function Logo({
       className={cn("group inline-flex items-center gap-2.5 focus-ring rounded-md p-1", className)}
       aria-label="BUF #11 — Beranda"
     >
-      <BufPenMark
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo-buf11.png"
+        alt=""
+        width={40}
+        height={40}
         className={cn(
-          "h-10 w-10 shrink-0 transition-transform duration-300 group-hover:scale-105",
-          invert && "border-2 border-white rounded-md"
+          "h-10 w-10 shrink-0 object-contain transition-transform duration-300 group-hover:scale-105",
+          invert && "rounded-md bg-white p-0.5"
         )}
       />
       <span className="flex flex-col leading-tight">
