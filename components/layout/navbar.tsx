@@ -66,6 +66,7 @@ export function Navbar() {
   const currentDropdown = navDropdowns.find((d) => d.id === activeDropdown);
 
   return (
+    <>
     <header className="sticky top-0 z-50 w-full pt-3 sm:pt-4 pointer-events-none">
       <div className="container-x">
         <div
@@ -212,10 +213,14 @@ export function Navbar() {
       )}
       </AnimatePresence>
 
-      {/* Mobile Drawer */}
+        </div>
+      </div>
+    </header>
+
+      {/* Mobile Drawer — dirender di luar container backdrop-filter agar fixed inset-0 penuh satu layar */}
       {openMobile && (
         <div
-          className="fixed inset-0 z-50 md:hidden flex justify-end bg-ink/50"
+          className="fixed inset-0 z-[70] md:hidden flex justify-end bg-ink/55 backdrop-blur-sm"
           onClick={() => setOpenMobile(false)}
           role="presentation"
         >
@@ -226,7 +231,7 @@ export function Navbar() {
             aria-label="Menu navigasi mobile"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 bg-white border-b border-line flex items-center justify-between">
+            <div className="px-5 py-4 bg-white border-b border-line flex items-center justify-between shrink-0">
               <Logo />
               <button
                 ref={mobileCloseRef}
@@ -245,7 +250,7 @@ export function Navbar() {
                 return (
                   <div
                     key={group.id}
-                    className="bg-white rounded-md  overflow-hidden"
+                    className="bg-white rounded-md border border-line/20 overflow-hidden"
                   >
                     <button
                       type="button"
@@ -257,7 +262,7 @@ export function Navbar() {
                       <span aria-hidden="true">{isGroupOpen ? "−" : "+"}</span>
                     </button>
                     {isGroupOpen && (
-                      <div className="px-3 pb-3 space-y-1 border-t border-line pt-2">
+                      <div className="px-3 pb-3 space-y-1 border-t border-line/20 pt-2">
                         {group.items.map((item) => (
                           <Link
                             key={item.label}
@@ -277,16 +282,23 @@ export function Navbar() {
 
               <div className="pt-2 space-y-2.5">
                 <Link
-                  href="/register"
+                  href="/presensi"
                   onClick={() => setOpenMobile(false)}
-                  className="w-full min-h-[48px] px-5 py-3 bg-cream text-ink  rounded-md font-semibold text-sm flex items-center justify-center shadow-soft"
+                  className="btn-primary w-full !min-h-[48px] justify-center"
                 >
-                  Konfirmasi Kehadiran
+                  Presensi &amp; Bukti Hadir
+                </Link>
+                <Link
+                  href="/sponsors#unduh-proposal"
+                  onClick={() => setOpenMobile(false)}
+                  className="w-full min-h-[44px] px-5 py-3 bg-white border border-line/30 rounded-md font-semibold text-sm flex items-center justify-center text-ink"
+                >
+                  Unduh Proposal PDF
                 </Link>
                 <Link
                   href="/kontak"
                   onClick={() => setOpenMobile(false)}
-                  className="w-full min-h-[44px] px-5 py-3 bg-white  rounded-md font-semibold text-sm flex items-center justify-center text-ink"
+                  className="w-full min-h-[44px] px-5 py-3 bg-white border border-line/20 rounded-md font-semibold text-sm flex items-center justify-center text-ink"
                 >
                   Hubungi Panitia
                 </Link>
@@ -294,7 +306,7 @@ export function Navbar() {
                   href={site.schoolUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] px-4 py-2.5 bg-white  rounded-md text-xs font-semibold text-ink flex items-center justify-center"
+                  className="w-full min-h-[44px] px-4 py-2.5 bg-white border border-line/20 rounded-md text-xs font-semibold text-ink flex items-center justify-center"
                 >
                   Portal Sekolah: bamsayota.id ↗
                 </a>
@@ -303,8 +315,6 @@ export function Navbar() {
           </div>
         </div>
       )}
-        </div>
-      </div>
-    </header>
+    </>
   );
 }
