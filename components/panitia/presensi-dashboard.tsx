@@ -67,6 +67,12 @@ type Stats = {
   guestbook_featured_count: number;
 };
 
+type DeleteTarget = {
+  kind: "attendance" | "proposal" | "guestbook";
+  keyValue: string;
+  label: string;
+} | null;
+
 function formatTime(iso: string | null): string {
   if (!iso) return "–";
   try {
@@ -118,8 +124,8 @@ export function PresensiDashboard() {
   const [quickStatus, setQuickStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [togglingCode, setTogglingCode] = useState<string | null>(null);
   const [togglingGuestbookId, setTogglingGuestbookId] = useState<string | null>(null);
-  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
-  const [deletingKey, setDeletingKey] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
+  const [deleting, setDeleting] = useState(false);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
 
   const fetchDashboard = useCallback(async () => {
@@ -272,28 +278,25 @@ export function PresensiDashboard() {
     }
   }
 
-  async function handleDeleteRecord(
-    kind: "attendance" | "proposal" | "guestbook",
-    keyValue: string
-  ) {
-    const compositeKey = `${kind}:${keyValue}`;
-    setDeletingKey(compositeKey);
+  async function handleConfirmDelete() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
     setDataError(null);
     try {
       const res =
-        kind === "guestbook"
+        deleteTarget.kind === "guestbook"
           ? await fetch("/api/panitia/kesan-pesan", {
               method: "DELETE",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ id: keyValue }),
+              body: JSON.stringify({ id: deleteTarget.keyValue }),
             })
           : await fetch("/api/panitia/presensi", {
               method: "DELETE",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(
-                kind === "proposal"
-                  ? { type: "proposal", id: keyValue }
-                  : { type: "attendance", passCode: keyValue }
+                deleteTarget.kind === "proposal"
+                  ? { type: "proposal", id: deleteTarget.keyValue }
+                  : { type: "attendance", passCode: deleteTarget.keyValue }
               ),
             });
 
@@ -302,12 +305,12 @@ export function PresensiDashboard() {
         setDataError(err.error || "Gagal menghapus data.");
         return;
       }
-      setConfirmDeleteKey(null);
+      setDeleteTarget(null);
       await fetchDashboard();
     } catch {
       setDataError("Koneksi ke server terganggu saat menghapus data.");
     } finally {
-      setDeletingKey(null);
+      setDeleting(false);
     }
   }
 
@@ -636,34 +639,20 @@ export function PresensiDashboard() {
                             <span>{row.checked_in ? "Hadir" : "Check-in"}</span>
                           </button>
 
-                          {confirmDeleteKey === `attendance:${row.pass_code}` ? (
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                disabled={deletingKey === `attendance:${row.pass_code}`}
-                                onClick={() => handleDeleteRecord("attendance", row.pass_code)}
-                                className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
-                              >
-                                {deletingKey === `attendance:${row.pass_code}` ? "…" : "Yakin?"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteKey(null)}
-                                className="px-2 py-1.5 rounded-md text-xs font-semibold border border-line/30 bg-white text-ink-muted hover:text-ink"
-                              >
-                                Batal
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              aria-label={`Hapus presensi ${row.full_name}`}
-                              onClick={() => setConfirmDeleteKey(`attendance:${row.pass_code}`)}
-                              className="p-1.5 rounded-md border border-line/30 bg-white text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            aria-label={`Hapus presensi ${row.full_name}`}
+                            onClick={() =>
+                              setDeleteTarget({
+                                kind: "attendance",
+                                keyValue: row.pass_code,
+                                label: `${row.full_name} (${row.pass_code})`,
+                              })
+                            }
+                            className="p-1.5 rounded-md border border-line/30 bg-white text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -732,34 +721,20 @@ export function PresensiDashboard() {
                             >
                               Chat {row.whatsapp} ↗
                             </a>
-                            {confirmDeleteKey === `proposal:${row.id}` ? (
-                              <div className="inline-flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  disabled={deletingKey === `proposal:${row.id}`}
-                                  onClick={() => handleDeleteRecord("proposal", String(row.id))}
-                                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
-                                >
-                                  {deletingKey === `proposal:${row.id}` ? "…" : "Yakin?"}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteKey(null)}
-                                  className="px-2 py-1.5 rounded-md text-xs font-semibold border border-line/30 bg-white text-ink-muted hover:text-ink"
-                                >
-                                  Batal
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                aria-label={`Hapus data proposal ${row.full_name}`}
-                                onClick={() => setConfirmDeleteKey(`proposal:${row.id}`)}
-                                className="p-1.5 rounded-md border border-line/30 bg-white text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              aria-label={`Hapus data proposal ${row.full_name}`}
+                              onClick={() =>
+                                setDeleteTarget({
+                                  kind: "proposal",
+                                  keyValue: String(row.id),
+                                  label: `${row.full_name} — ${row.organization}`,
+                                })
+                              }
+                              className="p-1.5 rounded-md border border-line/30 bg-white text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -863,34 +838,23 @@ export function PresensiDashboard() {
                             )}
                           </button>
 
-                          {confirmDeleteKey === `guestbook:${row.id}` ? (
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                disabled={deletingKey === `guestbook:${row.id}`}
-                                onClick={() => handleDeleteRecord("guestbook", String(row.id))}
-                                className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
-                              >
-                                {deletingKey === `guestbook:${row.id}` ? "…" : "Yakin?"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteKey(null)}
-                                className="px-2 py-1.5 rounded-md text-xs font-semibold border border-line/30 bg-white text-ink-muted hover:text-ink"
-                              >
-                                Batal
-                              </button>
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              aria-label="Hapus kesan dan pesan ini"
-                              onClick={() => setConfirmDeleteKey(`guestbook:${row.id}`)}
-                              className="p-1.5 rounded-md border border-line/30 bg-white text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            aria-label="Hapus kesan dan pesan ini"
+                            onClick={() =>
+                              setDeleteTarget({
+                                kind: "guestbook",
+                                keyValue: String(row.id),
+                                label:
+                                  row.message.length > 70
+                                    ? `"${row.message.slice(0, 70)}…"`
+                                    : `"${row.message}"`,
+                              })
+                            }
+                            className="p-1.5 rounded-md border border-line/30 bg-white text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -975,6 +939,60 @@ export function PresensiDashboard() {
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Pop-up Konfirmasi Hapus Data */}
+      {deleteTarget ? (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/55 backdrop-blur-sm p-4"
+          role="presentation"
+          onClick={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-modal-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-xl border border-line bg-white p-6 shadow-2xl"
+          >
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-red-50 text-red-600 border border-red-200">
+              <Trash2 className="h-5 w-5" aria-hidden />
+            </div>
+            <h3
+              id="delete-modal-title"
+              className="mt-4 text-center font-display text-lg font-semibold text-ink"
+            >
+              Yakin hapus data ini?
+            </h3>
+            <p className="mt-2 text-center text-sm font-medium text-ink break-words">
+              {deleteTarget.label}
+            </p>
+            <p className="mt-1.5 text-center text-xs text-ink-muted">
+              Data yang sudah dihapus dari database tidak bisa dikembalikan.
+            </p>
+
+            <div className="mt-6 flex items-center gap-2.5">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="min-h-[44px] flex-1 rounded-md border border-line/40 bg-cream px-4 py-2.5 text-sm font-semibold text-ink hover:bg-white disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="min-h-[44px] flex-1 rounded-md bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {deleting ? "Menghapus…" : "Ya, Hapus"}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
