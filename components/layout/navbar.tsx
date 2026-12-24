@@ -120,8 +120,15 @@ export function Navbar() {
           })}
 
           <Link
+            href="/kesan-pesan"
+            className="hidden lg:inline-flex min-h-[44px] px-2.5 xl:px-3 py-2 rounded-lg text-xs xl:text-sm font-semibold text-ink hover:bg-white/50 items-center shrink-0 transition-colors focus-ring"
+          >
+            Kesan &amp; Pesan
+          </Link>
+
+          <Link
             href="/presensi"
-            className="ml-1.5 xl:ml-2 btn-primary !min-h-[44px] !px-3.5 xl:!px-5 !py-2.5 !text-xs xl:!text-sm shrink-0"
+            className="ml-1 xl:ml-1.5 btn-primary !min-h-[44px] !px-3.5 xl:!px-5 !py-2.5 !text-xs xl:!text-sm shrink-0"
           >
             <span className="xl:hidden">Presensi</span>
             <span className="hidden xl:inline">Presensi &amp; Bukti Hadir</span>
@@ -287,6 +294,13 @@ export function Navbar() {
                   className="btn-primary w-full !min-h-[48px] justify-center"
                 >
                   Presensi &amp; Bukti Hadir
+                </Link>
+                <Link
+                  href="/kesan-pesan"
+                  onClick={() => setOpenMobile(false)}
+                  className="w-full min-h-[44px] px-5 py-3 bg-white border border-line/30 rounded-md font-semibold text-sm flex items-center justify-center text-ink"
+                >
+                  Kesan &amp; Pesan (Anonim)
                 </Link>
                 <Link
                   href="/sponsors#unduh-proposal"

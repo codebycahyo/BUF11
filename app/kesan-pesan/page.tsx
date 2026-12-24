@@ -15,11 +15,16 @@ export default function KesanPesanPage() {
       <PageHero
         eyebrow="Evaluasi & Apresiasi"
         title="Kesan & Pesan BUF #11"
-        description="Bagikan pengalaman dan masukanmu untuk panitia. Pesan pilihan dapat ditayangkan di halaman ini dengan identitas pengirim yang dirahasiakan."
+        description="Beri rating bintang dan tuliskan pengalamanmu tanpa nama atau kelas. Kutipan terpilih ditampilkan secara anonim di halaman ini."
       >
-        <Link href="/presensi" className="btn-secondary">
-          Isi Presensi Kehadiran →
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href="#suara-pengunjung" className="btn-primary">
+            Lihat Suara Pengunjung ↓
+          </Link>
+          <Link href="/presensi" className="btn-secondary">
+            Isi Presensi Kehadiran →
+          </Link>
+        </div>
       </PageHero>
 
       <section className="py-12 sm:py-16 bg-cream border-b border-line">

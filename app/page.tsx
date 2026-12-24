@@ -7,6 +7,7 @@ import { CampusGroups } from "@/components/home/campus-groups";
 import { FindYourPath } from "@/components/home/find-your-path";
 import { ScheduleTeaser } from "@/components/home/schedule-teaser";
 import { StoriesSection } from "@/components/home/stories-section";
+import { GuestbookPreview } from "@/components/home/guestbook-preview";
 import { GalleryStrip } from "@/components/home/gallery-strip";
 import { SponsorsPreview } from "@/components/home/sponsors-preview";
 import { Faq } from "@/components/home/faq";
@@ -30,6 +31,7 @@ export default function HomePage() {
       <FindYourPath />
       <ScheduleTeaser />
       <StoriesSection />
+      <GuestbookPreview />
       <GalleryStrip />
       <SponsorsPreview />
       <Faq />
