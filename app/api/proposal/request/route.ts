@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DatabaseNotConfiguredError, ensureSchema, getSql, isDatabaseConfigured } from "@/lib/db";
+import { DatabaseNotConfiguredError, isDatabaseConfigured, withDb } from "@/lib/db";
 import {
   checkRateLimit,
   getClientIp,
@@ -51,8 +51,9 @@ export async function POST(req: NextRequest) {
     const rate = await checkRateLimit({
       scope: "proposal",
       identifier: ip,
-      limit: 30,
+      limit: 40,
       windowSeconds: 60,
+      shards: 4,
     });
 
     if (!rate.allowed) {
@@ -62,25 +63,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await ensureSchema();
-    const sql = getSql();
-
-    await sql`
-      INSERT INTO buf_proposal_leads (
-        full_name,
-        organization,
-        whatsapp,
-        proposal_type,
-        notes
-      )
-      VALUES (
-        ${data.fullName},
-        ${data.organization},
-        ${data.whatsapp},
-        ${data.proposalType},
-        ${data.notes || null}
-      )
-    `;
+    await withDb((sql) =>
+      sql`
+        INSERT INTO buf_proposal_leads (
+          full_name,
+          organization,
+          whatsapp,
+          proposal_type,
+          notes
+        )
+        VALUES (
+          ${data.fullName},
+          ${data.organization},
+          ${data.whatsapp},
+          ${data.proposalType},
+          ${data.notes || null}
+        )
+      `
+    );
 
     const token = signProposalToken(data.proposalType);
     const meta =

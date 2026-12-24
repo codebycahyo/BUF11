@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
-import { ensureSchema, getSql, isDatabaseConfigured } from "@/lib/db";
+import { isDatabaseConfigured, withDb } from "@/lib/db";
 import type { ProposalTypeId } from "@/lib/validation";
 
 const PASS_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -175,52 +175,61 @@ export function isBotTrapTriggered(
 
 /**
  * Rate limiter terdistribusi berbasis Postgres agar tetap akurat di Vercel Serverless.
- * Menggunakan jendela toleran tinggi untuk endpoint publik karena 500–1.000 siswa
- * bisa mengakses dari satu IP Wi-Fi sekolah yang sama.
+ * Mendukung sharding baris untuk endpoint publik ramai (mis. Wi-Fi sekolah bersama)
+ * agar ratusan request serentak tidak mengantre pada satu lock baris yang sama.
  */
 export async function checkRateLimit(opts: {
   scope: string;
   identifier: string;
   limit: number;
   windowSeconds: number;
+  shards?: number;
 }): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
   if (!isDatabaseConfigured()) {
     return { allowed: true, retryAfterSeconds: 0 };
   }
 
-  await ensureSchema();
-  const sql = getSql();
+  const shardCount = Math.max(1, opts.shards ?? 1);
+  const shardIdx = shardCount > 1 ? Math.floor(Math.random() * shardCount) : 0;
+  const effectiveLimit =
+    shardCount > 1 ? Math.max(1, Math.ceil(opts.limit / shardCount)) : opts.limit;
+
   const hashedId = createHash("sha256")
     .update(`${opts.scope}:${opts.identifier}`)
     .digest("hex")
-    .slice(0, 48);
-  const bucketKey = `${opts.scope}:${hashedId}`.slice(0, 128);
+    .slice(0, 44);
+  const bucketKey = `${opts.scope}:${shardIdx}:${hashedId}`.slice(0, 128);
 
-  const rows = (await sql`
-    INSERT INTO buf_rate_limits (bucket_key, hit_count, reset_at)
-    VALUES (${bucketKey}, 1, NOW() + (${opts.windowSeconds} * INTERVAL '1 second'))
-    ON CONFLICT (bucket_key) DO UPDATE SET
-      hit_count = CASE
-        WHEN buf_rate_limits.reset_at <= NOW() THEN 1
-        ELSE buf_rate_limits.hit_count + 1
-      END,
-      reset_at = CASE
-        WHEN buf_rate_limits.reset_at <= NOW()
-          THEN NOW() + (${opts.windowSeconds} * INTERVAL '1 second')
-        ELSE buf_rate_limits.reset_at
-      END
-    RETURNING hit_count, EXTRACT(EPOCH FROM (reset_at - NOW()))::INTEGER AS ttl
-  `) as Array<{ hit_count: number; ttl: number }>;
+  const rows = await withDb(
+    async (sql) =>
+      (await sql`
+        INSERT INTO buf_rate_limits (bucket_key, hit_count, reset_at)
+        VALUES (${bucketKey}, 1, NOW() + (${opts.windowSeconds} * INTERVAL '1 second'))
+        ON CONFLICT (bucket_key) DO UPDATE SET
+          hit_count = CASE
+            WHEN buf_rate_limits.reset_at <= NOW() THEN 1
+            ELSE buf_rate_limits.hit_count + 1
+          END,
+          reset_at = CASE
+            WHEN buf_rate_limits.reset_at <= NOW()
+              THEN NOW() + (${opts.windowSeconds} * INTERVAL '1 second')
+            ELSE buf_rate_limits.reset_at
+          END
+        RETURNING hit_count, EXTRACT(EPOCH FROM (reset_at - NOW()))::INTEGER AS ttl
+      `) as Array<{ hit_count: number; ttl: number }>
+  );
 
-  if (Math.random() < 0.02) {
-    await sql`DELETE FROM buf_rate_limits WHERE reset_at < NOW() - INTERVAL '1 hour'`;
+  if (Math.random() < 0.01) {
+    withDb((sql) => sql`DELETE FROM buf_rate_limits WHERE reset_at < NOW() - INTERVAL '1 hour'`).catch(
+      () => {}
+    );
   }
 
   const row = rows[0];
   if (!row) return { allowed: true, retryAfterSeconds: 0 };
 
   return {
-    allowed: row.hit_count <= opts.limit,
+    allowed: row.hit_count <= effectiveLimit,
     retryAfterSeconds: Math.max(1, row.ttl || opts.windowSeconds),
   };
 }

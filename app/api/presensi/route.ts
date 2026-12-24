@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DatabaseNotConfiguredError, ensureSchema, getSql, isDatabaseConfigured } from "@/lib/db";
+import { DatabaseNotConfiguredError, isDatabaseConfigured, withDb } from "@/lib/db";
 import {
   buildAttendanceDedupeKey,
   checkRateLimit,
@@ -22,14 +22,15 @@ export async function GET() {
   }
 
   try {
-    await ensureSchema();
-    const sql = getSql();
-    const rows = (await sql`
-      SELECT
-        COUNT(*)::INTEGER AS total_registered,
-        COUNT(*) FILTER (WHERE checked_in = TRUE)::INTEGER AS total_checked_in
-      FROM buf_attendances
-    `) as Array<{ total_registered: number; total_checked_in: number }>;
+    const rows = await withDb(
+      async (sql) =>
+        (await sql`
+          SELECT
+            COUNT(*)::INTEGER AS total_registered,
+            COUNT(*) FILTER (WHERE checked_in = TRUE)::INTEGER AS total_checked_in
+          FROM buf_attendances
+        `) as Array<{ total_registered: number; total_checked_in: number }>
+    );
 
     return NextResponse.json(
       {
@@ -91,8 +92,9 @@ export async function POST(req: NextRequest) {
     const rate = await checkRateLimit({
       scope: "presensi",
       identifier: ip,
-      limit: 450,
+      limit: 480,
       windowSeconds: 60,
+      shards: 16,
     });
 
     if (!rate.allowed) {
@@ -102,44 +104,45 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await ensureSchema();
-    const sql = getSql();
     const dedupeKey = buildAttendanceDedupeKey(data.fullName, data.origin, data.visitDay);
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const passCode = generatePassCode();
       try {
-        const inserted = (await sql`
-          INSERT INTO buf_attendances (
-            pass_code,
-            full_name,
-            origin,
-            role,
-            visit_day,
-            phone,
-            interest,
-            dedupe_key
-          )
-          VALUES (
-            ${passCode},
-            ${data.fullName},
-            ${data.origin},
-            ${data.role},
-            ${data.visitDay},
-            ${data.phone || null},
-            ${data.interest || null},
-            ${dedupeKey}
-          )
-          ON CONFLICT (dedupe_key) DO NOTHING
-          RETURNING pass_code, full_name, origin, role, visit_day, created_at
-        `) as Array<{
-          pass_code: string;
-          full_name: string;
-          origin: string;
-          role: string;
-          visit_day: string;
-          created_at: string;
-        }>;
+        const inserted = await withDb(
+          async (sql) =>
+            (await sql`
+              INSERT INTO buf_attendances (
+                pass_code,
+                full_name,
+                origin,
+                role,
+                visit_day,
+                phone,
+                interest,
+                dedupe_key
+              )
+              VALUES (
+                ${passCode},
+                ${data.fullName},
+                ${data.origin},
+                ${data.role},
+                ${data.visitDay},
+                ${data.phone || null},
+                ${data.interest || null},
+                ${dedupeKey}
+              )
+              ON CONFLICT (dedupe_key) DO NOTHING
+              RETURNING pass_code, full_name, origin, role, visit_day, created_at
+            `) as Array<{
+              pass_code: string;
+              full_name: string;
+              origin: string;
+              role: string;
+              visit_day: string;
+              created_at: string;
+            }>
+        );
 
         if (inserted.length === 0) {
           return NextResponse.json(

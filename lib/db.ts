@@ -9,7 +9,7 @@ export class DatabaseNotConfiguredError extends Error {
   }
 }
 
-type SqlClient = NeonQueryFunction<false, false>;
+export type SqlClient = NeonQueryFunction<false, false>;
 
 let cachedSql: SqlClient | null = null;
 let schemaReadyPromise: Promise<void> | null = null;
@@ -35,7 +35,7 @@ export function isDatabaseConfigured(): boolean {
 }
 
 /**
- * Membuat tabel & index secara idempoten sekali per cold-start instance.
+ * Membuat tabel & index secara idempoten.
  */
 export async function ensureSchema(): Promise<void> {
   if (!schemaReadyPromise) {
@@ -105,4 +105,56 @@ export async function ensureSchema(): Promise<void> {
     });
   }
   return schemaReadyPromise;
+}
+
+function getPgCode(err: unknown): string {
+  if (typeof err === "object" && err !== null && "code" in err) {
+    return String((err as { code?: unknown }).code ?? "");
+  }
+  return "";
+}
+
+function isTransientDbError(err: unknown): boolean {
+  const code = getPgCode(err);
+  // 53200 out_of_memory, 53300 too_many_connections, 40001 serialization_failure, 08* connection errors
+  if (code === "53200" || code === "53300" || code === "40001" || code.startsWith("08")) {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message.toLowerCase() : "";
+  return (
+    msg.includes("out of memory") ||
+    msg.includes("too many clients") ||
+    msg.includes("connection") ||
+    msg.includes("fetch failed")
+  );
+}
+
+/**
+ * Menjalankan operasi DB tanpa DDL tambahan di jalur panas:
+ * - Hanya membuat tabel (ensureSchema) jika terjadi error 42P01 (tabel belum ada).
+ * - Retry otomatis berjeda acak (jitter) jika Neon mengalami lonjakan memori/koneksi sementara.
+ */
+export async function withDb<T>(operation: (sql: SqlClient) => Promise<T>): Promise<T> {
+  const sql = getSql();
+  let schemaChecked = false;
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await operation(sql);
+    } catch (err) {
+      if (getPgCode(err) === "42P01" && !schemaChecked) {
+        schemaChecked = true;
+        await ensureSchema();
+        continue;
+      }
+      if (isTransientDbError(err) && attempt < 2) {
+        const jitterMs = 150 + Math.floor(Math.random() * 300) * (attempt + 1);
+        await new Promise((resolve) => setTimeout(resolve, jitterMs));
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw new Error("Operasi database gagal setelah percobaan ulang.");
 }
