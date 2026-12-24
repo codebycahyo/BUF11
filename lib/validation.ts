@@ -136,7 +136,17 @@ export const boothVisitSchema = z.object({
   token: z
     .string()
     .transform((v) => sanitizePlainText(v).toLowerCase())
-    .refine((v) => /^[a-f0-9]{12}$/.test(v), "Token QR booth tidak valid."),
+    .refine(
+      (v) => /^[0-9a-z]{4,10}-[a-f0-9]{12}$/.test(v),
+      "Token QR booth dinamis tidak valid."
+    ),
+});
+
+export const boothAuthSchema = z.object({
+  pin: z
+    .string()
+    .transform((v) => sanitizePlainText(v).toUpperCase())
+    .refine((v) => v.length >= 6 && v.length <= 32, "Masukkan PIN Kepala Booth dengan benar."),
 });
 
 export const guestbookSchema = z.object({

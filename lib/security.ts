@@ -1,10 +1,13 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { universities } from "@/data/universities";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
 import type { ProposalTypeId } from "@/lib/validation";
 
 const PASS_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const PANITIA_COOKIE_NAME = "buf_panitia_session";
+export const BOOTH_COOKIE_NAME = "buf_booth_session";
+export const BOOTH_ROTATE_SECONDS = 60;
 
 function sha256(input: string): Buffer {
   return createHash("sha256").update(input, "utf8").digest();
@@ -140,18 +143,130 @@ function getBoothSecret(): string {
   return createHash("sha256").update(`buf11-booth-key:${base}`).digest("hex");
 }
 
-export function signBoothToken(slug: string): string {
+export function getBoothTimeWindow(nowMs = Date.now()): number {
+  return Math.floor(nowMs / (BOOTH_ROTATE_SECONDS * 1000));
+}
+
+export function getBoothWindowSecondsRemaining(nowMs = Date.now()): number {
+  const secInWindow = Math.floor(nowMs / 1000) % BOOTH_ROTATE_SECONDS;
+  return BOOTH_ROTATE_SECONDS - secInWindow;
+}
+
+function signBoothWindowHmac(slug: string, windowIndex: number): string {
   return createHmac("sha256", getBoothSecret())
-    .update(`booth:${slug.toLowerCase()}`)
+    .update(`booth-live:${slug.toLowerCase()}:${windowIndex}`)
     .digest("hex")
     .slice(0, 12);
 }
 
-export function verifyBoothToken(slug: string, candidate: string): boolean {
-  if (!/^[a-f0-9]{12}$/i.test(candidate)) return false;
-  const expected = Buffer.from(signBoothToken(slug), "utf8");
-  const actual = Buffer.from(candidate.toLowerCase(), "utf8");
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
+export function signLiveBoothToken(slug: string, windowIndex = getBoothTimeWindow()): string {
+  const hmac = signBoothWindowHmac(slug, windowIndex);
+  return `${windowIndex.toString(36)}-${hmac}`;
+}
+
+export function verifyLiveBoothToken(
+  slug: string,
+  candidate: string,
+  nowMs = Date.now()
+): { valid: boolean; expired: boolean } {
+  const match = /^([0-9a-z]{4,10})-([a-f0-9]{12})$/i.exec(candidate.trim());
+  if (!match) return { valid: false, expired: false };
+
+  const windowIndex = Number.parseInt(match[1], 36);
+  const candidateHmac = match[2].toLowerCase();
+  if (!Number.isFinite(windowIndex) || windowIndex <= 0) {
+    return { valid: false, expired: false };
+  }
+
+  const expectedHmac = Buffer.from(signBoothWindowHmac(slug, windowIndex), "utf8");
+  const actualHmac = Buffer.from(candidateHmac, "utf8");
+  const hmacValid =
+    expectedHmac.length === actualHmac.length && timingSafeEqual(expectedHmac, actualHmac);
+
+  if (!hmacValid) return { valid: false, expired: false };
+
+  const currentWindow = getBoothTimeWindow(nowMs);
+  // Grace window: terima menit berjalan + 1 menit sebelumnya (efektif ±60-120 detik)
+  if (windowIndex === currentWindow || windowIndex === currentWindow - 1) {
+    return { valid: true, expired: false };
+  }
+
+  return { valid: false, expired: windowIndex < currentWindow - 1 };
+}
+
+export function deriveBoothPin(slug: string): string {
+  const digest = createHmac("sha256", getBoothSecret())
+    .update(`booth-pin:${slug.toLowerCase()}`)
+    .digest();
+  let code = "BTH-";
+  for (let i = 0; i < 6; i += 1) {
+    code += PASS_ALPHABET[digest[i] % PASS_ALPHABET.length];
+  }
+  return code;
+}
+
+export function findUniversityByBoothPin(candidate: string): string | null {
+  const normalized = candidate.trim().toUpperCase();
+  if (!normalized) return null;
+  const candidateHash = sha256(normalized);
+
+  let matchedSlug: string | null = null;
+  for (const uni of universities) {
+    const expectedHash = sha256(deriveBoothPin(uni.slug));
+    if (timingSafeEqual(candidateHash, expectedHash)) {
+      matchedSlug = uni.slug;
+    }
+  }
+  return matchedSlug;
+}
+
+export function createBoothSessionToken(slug: string, ttlSeconds = 60 * 60 * 14): string {
+  const secret = getSessionSecret() || getBoothSecret();
+  const payload = Buffer.from(
+    JSON.stringify({
+      role: "booth_head",
+      slug: slug.toLowerCase(),
+      exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+    })
+  ).toString("base64url");
+  const sig = createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyBoothSessionToken(token: string | undefined | null): string | null {
+  if (!token) return null;
+  const secret = getSessionSecret() || getBoothSecret();
+
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+
+  const expectedSig = createHmac("sha256", secret).update(payload).digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      role?: string;
+      slug?: string;
+      exp?: number;
+    };
+    if (
+      parsed.role !== "booth_head" ||
+      typeof parsed.slug !== "string" ||
+      typeof parsed.exp !== "number"
+    ) {
+      return null;
+    }
+    if (parsed.exp <= Math.floor(Date.now() / 1000)) return null;
+    return parsed.slug.toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 export function generatePassCode(): string {

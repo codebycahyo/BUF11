@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUniversity } from "@/data/universities";
 import { DatabaseNotConfiguredError, isDatabaseConfigured, withDb } from "@/lib/db";
-import { checkRateLimit, getClientIp, verifyBoothToken } from "@/lib/security";
+import { checkRateLimit, getClientIp, verifyLiveBoothToken } from "@/lib/security";
 import {
   BOOTH_TARGET,
   PASS_CODE_REGEX,
@@ -101,9 +101,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Stand kampus tidak ditemukan." }, { status: 404 });
   }
 
-  if (!verifyBoothToken(uni.slug, token)) {
+  const tokenCheck = verifyLiveBoothToken(uni.slug, token);
+  if (!tokenCheck.valid) {
     return NextResponse.json(
-      { error: "QR Booth tidak valid. Pindai langsung QR resmi yang ada di meja stand kampus." },
+      {
+        error: tokenCheck.expired
+          ? "QR Booth sudah kedaluwarsa (melebihi batas pergantian 1 menit). Pindai ulang Live QR terbaru di layar stand kampus."
+          : "QR Booth tidak valid. Pindai langsung Live QR resmi yang ada di layar meja stand kampus.",
+      },
       { status: 403 }
     );
   }

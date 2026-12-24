@@ -197,7 +197,7 @@ export function BoothCheckinCard({
               <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
                 {result.completed
                   ? `Target ${target} booth sudah terpenuhi (${count}/${target}). Kamu siap menunjukkan E-Pass ke panitia!`
-                  : `Progres kamu saat ini ${count} dari ${target} booth. Kunjungi ${target - count} booth lagi untuk melengkapi target!`}
+                  : `Progres kamu saat ini ${count} dari ${target} booth. Kunjungi dan scan Live QR di ${target - count} booth lagi untuk melengkapi target!`}
               </p>
             </div>
           </div>

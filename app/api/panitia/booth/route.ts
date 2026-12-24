@@ -3,7 +3,8 @@ import { universities } from "@/data/universities";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
 import {
   PANITIA_COOKIE_NAME,
-  signBoothToken,
+  deriveBoothPin,
+  signLiveBoothToken,
   verifyPanitiaSessionToken,
 } from "@/lib/security";
 import { site } from "@/lib/site";
@@ -68,7 +69,7 @@ export async function GET(req: NextRequest) {
 
     const booths = universities
       .map((u) => {
-        const token = signBoothToken(u.slug);
+        const token = signLiveBoothToken(u.slug);
         return {
           id: u.id,
           slug: u.slug,
@@ -76,6 +77,8 @@ export async function GET(req: NextRequest) {
           category: u.category,
           monogram: u.monogram,
           visits: countMap.get(u.slug) ?? 0,
+          boothPin: deriveBoothPin(u.slug),
+          portalUrl: `${site.url}/booth`,
           qrUrl: `${site.url}/directory/${u.slug}?booth=${token}`,
         };
       })
