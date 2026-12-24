@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/panitia",
     "/kontak",
     "/register",
+    "/presensi",
     "/privasi",
     "/ketentuan",
   ].map((path) => ({

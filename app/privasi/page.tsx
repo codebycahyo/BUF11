@@ -21,19 +21,25 @@ export default function PrivasiPage() {
               Situs resmi {site.fullName} ({site.url}) dikelola sebagai pusat informasi kegiatan untuk siswa, orang tua, perguruan tinggi peserta, serta mitra sponsor di {site.location}.
             </p>
             <h2 className="font-display font-semibold text-lg text-ink pt-2">
-              1. Penyimpanan Lokal di Peramban
+              1. Data Presensi &amp; Pemohon Proposal
             </h2>
             <p>
-              Kami hanya menyimpan pilihan preferensi cookie pada penyimpanan lokal peramban (<code>localStorage</code>) agar pemberitahuan cookie tidak muncul berulang kali.
+              Data yang Anda kirimkan melalui formulir presensi (<code>/presensi</code> atau <code>/register</code>) maupun formulir unduh proposal (<code>/sponsors</code>) disimpan secara terenkripsi ke database panitia {site.name}. Data tersebut hanya digunakan untuk verifikasi kehadiran, rekap statistik peserta, serta tindak lanjut kemitraan sponsor atau perguruan tinggi.
             </p>
             <h2 className="font-display font-semibold text-lg text-ink pt-2">
-              2. Tautan Layanan Pihak Ketiga
+              2. Penyimpanan Lokal di Peramban
+            </h2>
+            <p>
+              Kami menyimpan pilihan preferensi cookie pada penyimpanan lokal peramban (<code>localStorage</code>) agar pemberitahuan cookie tidak muncul berulang kali.
+            </p>
+            <h2 className="font-display font-semibold text-lg text-ink pt-2">
+              3. Tautan Layanan Pihak Ketiga
             </h2>
             <p>
               Situs ini memuat tautan menuju website resmi 30 perguruan tinggi peserta, Instagram {site.instagramHandle}, peta lokasi Google Maps, serta percakapan WhatsApp ke narahubung panitia. Ketika Anda membuka tautan eksternal tersebut, kebijakan privasi masing-masing layanan berlaku.
             </p>
             <h2 className="font-display font-semibold text-lg text-ink pt-2">
-              3. Pertanyaan Privasi
+              4. Pertanyaan Privasi
             </h2>
             <p>
               Pertanyaan terkait informasi pada situs ini dapat disampaikan melalui narahubung panitia ({site.contacts.elvanviro.name} di {site.contacts.elvanviro.phone}).

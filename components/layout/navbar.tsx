@@ -119,11 +119,11 @@ export function Navbar() {
           })}
 
           <Link
-            href="/register"
+            href="/presensi"
             className="ml-1.5 xl:ml-2 btn-primary !min-h-[44px] !px-3.5 xl:!px-5 !py-2.5 !text-xs xl:!text-sm shrink-0"
           >
-            <span className="xl:hidden">Konfirmasi</span>
-            <span className="hidden xl:inline">Konfirmasi Kehadiran</span>
+            <span className="xl:hidden">Presensi</span>
+            <span className="hidden xl:inline">Presensi &amp; Bukti Hadir</span>
           </Link>
         </nav>
         </div>
@@ -131,10 +131,10 @@ export function Navbar() {
         {/* Mobile Actions */}
         <div className="flex items-center gap-2 md:hidden">
           <Link
-            href="/register"
+            href="/presensi"
             className="min-h-[44px] px-3.5 py-2 rounded-md border border-line/25 bg-cream text-ink text-xs font-semibold inline-flex items-center"
           >
-            Daftar
+            Presensi
           </Link>
           <button
             type="button"

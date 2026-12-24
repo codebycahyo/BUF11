@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { LocalQrCode } from "@/components/common/local-qr";
 
 export function HandDrawnStar({ className = "w-10 h-10" }: { className?: string }) {
   return (
@@ -69,26 +69,13 @@ export function WavyFooterTop() {
 }
 
 export function BufQrCard() {
-  const [imgError, setImgError] = useState(false);
-
   return (
     <div className="inline-flex flex-col items-center p-4 bg-white rounded-md border border-line shadow-sm">
-      {!imgError ? (
-        <img
-          src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&color=101A8C&data=https%3A%2F%2Fbuf.bamsayota.id%2F"
-          alt="Kode QR menuju website resmi BUF #11 di buf.bamsayota.id"
-          width={144}
-          height={144}
-          loading="lazy"
-          onError={() => setImgError(true)}
-          className="w-36 h-36 rounded-lg  object-contain"
-        />
-      ) : (
-        <div className="w-36 h-36 rounded-lg border-2 border-dashed border-line bg-cream flex flex-col items-center justify-center p-3 text-center">
-          <BufPenMark className="w-10 h-10 mb-2" />
-          <span className="text-xs font-semibold text-ink">buf.bamsayota.id</span>
-        </div>
-      )}
+      <LocalQrCode
+        value="https://buf.bamsayota.id/"
+        alt="Kode QR menuju website resmi BUF #11 di buf.bamsayota.id"
+        size={144}
+      />
       <span className="mt-2.5 text-xs font-semibold text-ink tracking-tight">
         buf.bamsayota.id
       </span>

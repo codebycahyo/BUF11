@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Phone } from "lucide-react";
+import { Download, Phone } from "lucide-react";
 import { site } from "@/lib/site";
 import { officialSponsors, sponsorAdvantages, sponsorRules } from "@/data/sponsors";
 import { PageHero } from "@/components/common/page-hero";
 import { AudienceReach } from "@/components/sponsors/reach";
 import { StrategicTiers } from "@/components/sponsors/tiers";
+import { ProposalDownloadCard } from "@/components/sponsors/proposal-download-card";
 import type { SponsorTierName } from "@/types";
 
 export const metadata: Metadata = {
@@ -30,10 +31,17 @@ export default function SponsorsPage() {
         title="Jadi Bagian dari BUF #11"
         description={`Bekerja sama dalam bentuk Barter, Dana, atau Donatur untuk menjangkau seluruh siswa ${site.location} dan pengunjung eksternal pada hari kedua.`}
       >
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+          <a
+            href="#unduh-proposal"
+            className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-ink hover:bg-ink-soft text-white font-semibold text-sm border border-line shadow-soft"
+          >
+            <Download className="h-4 w-4" />
+            <span>Unduh Proposal PDF</span>
+          </a>
           <a
             href="#tiers"
-            className="min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-md bg-ink hover:bg-ink-soft text-white font-semibold text-sm border border-line shadow-soft"
+            className="min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-md bg-white hover:bg-cream text-ink font-semibold text-sm border border-line/30 shadow-soft"
           >
             Lihat Paket Sponsor →
           </a>
@@ -111,6 +119,13 @@ export default function SponsorsPage() {
               </a>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Unduh Proposal Resmi (Opsi 3: Catat Kontak + Unduh PDF) */}
+      <section id="unduh-proposal" className="scroll-mt-24 py-14 bg-cream border-b border-line">
+        <div className="container-x">
+          <ProposalDownloadCard />
         </div>
       </section>
 

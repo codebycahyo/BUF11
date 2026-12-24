@@ -18,8 +18,9 @@ const columns = [
     title: "Informasi",
     links: [
       { label: "Panitia", href: "/panitia" },
+      { label: "Dashboard Panitia", href: "/panitia/presensi" },
       { label: "Kontak", href: "/kontak" },
-      { label: "Konfirmasi peserta", href: "/register" },
+      { label: "Presensi peserta", href: "/presensi" },
       { label: "Privasi", href: "/privasi" },
       { label: "Ketentuan", href: "/ketentuan" },
       { label: "Portal SMANSABA", href: site.schoolUrl },

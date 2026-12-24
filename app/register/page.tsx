@@ -6,8 +6,8 @@ import { site } from "@/lib/site";
 import { RegisterForm } from "@/components/register-form";
 
 export const metadata: Metadata = {
-  title: "Konfirmasi Kehadiran & Informasi Peserta",
-  description: `Informasi kehadiran peserta dan kontak panitia ${site.fullName} di ${site.location}.`,
+  title: "Presensi & Konfirmasi Kehadiran Peserta",
+  description: `Formulir presensi digital peserta, bukti hadir QR, dan informasi kehadiran ${site.fullName} di ${site.location}.`,
 };
 
 const highlights = [
@@ -20,9 +20,9 @@ export default function RegisterPage() {
   return (
     <>
       <PageHero
-        eyebrow="Informasi Peserta"
-        title="Konfirmasi & Tanya Panitia BUF #11"
-        description="Isi form, kirim WA ke panitia. Sponsor & lainnya lewat kontak."
+        eyebrow="Presensi Digital"
+        title="Presensi & Bukti Hadir BUF #11"
+        description="Isi presensi untuk mendapatkan Bukti Hadir Digital (QR) yang tersimpan di database panitia, atau hubungi panitia lewat WhatsApp."
       >
         <Link href="#form-konfirmasi" className="btn-secondary">
           Langsung ke formulir

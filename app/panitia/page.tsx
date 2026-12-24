@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHero } from "@/components/common/page-hero";
 import { committeeData } from "@/data/committee";
 import { site } from "@/lib/site";
@@ -15,7 +16,11 @@ export default function PanitiaPage() {
         eyebrow="Panitia Pelaksana"
         title="Susunan Panitia BUF #11"
         description={`Pelindung, pengarah, penanggung jawab, pengurus inti, dan koordinator divisi pelaksana ${site.fullName} di ${site.location}.`}
-      />
+      >
+        <Link href="/panitia/presensi" className="btn-primary">
+          Buka Dashboard Presensi &amp; Proposal →
+        </Link>
+      </PageHero>
 
       <section className="py-12 sm:py-16 bg-cream">
         <div className="container-x space-y-12">

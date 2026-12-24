@@ -1,0 +1,51 @@
+-- Schema database resmi Bamsayota University Fair (BUF) #11
+-- Dirancang untuk Neon Serverless Postgres (@neondatabase/serverless)
+
+CREATE TABLE IF NOT EXISTS buf_attendances (
+  id BIGSERIAL PRIMARY KEY,
+  pass_code VARCHAR(16) NOT NULL UNIQUE,
+  full_name VARCHAR(100) NOT NULL,
+  origin VARCHAR(140) NOT NULL,
+  role VARCHAR(60) NOT NULL,
+  visit_day VARCHAR(24) NOT NULL,
+  phone VARCHAR(24),
+  interest VARCHAR(120),
+  dedupe_key CHAR(64) NOT NULL UNIQUE,
+  checked_in BOOLEAN NOT NULL DEFAULT FALSE,
+  checked_in_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_buf_attendances_created_at
+  ON buf_attendances (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_buf_attendances_role_day
+  ON buf_attendances (role, visit_day);
+
+CREATE INDEX IF NOT EXISTS idx_buf_attendances_checked_in
+  ON buf_attendances (checked_in);
+
+CREATE TABLE IF NOT EXISTS buf_proposal_leads (
+  id BIGSERIAL PRIMARY KEY,
+  full_name VARCHAR(100) NOT NULL,
+  organization VARCHAR(140) NOT NULL,
+  whatsapp VARCHAR(24) NOT NULL,
+  proposal_type VARCHAR(32) NOT NULL,
+  notes VARCHAR(280),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_buf_proposal_leads_created_at
+  ON buf_proposal_leads (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_buf_proposal_leads_type
+  ON buf_proposal_leads (proposal_type);
+
+CREATE TABLE IF NOT EXISTS buf_rate_limits (
+  bucket_key VARCHAR(128) PRIMARY KEY,
+  hit_count INTEGER NOT NULL,
+  reset_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_buf_rate_limits_reset_at
+  ON buf_rate_limits (reset_at);

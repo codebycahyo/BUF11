@@ -81,6 +81,7 @@ export const navDropdowns = [
     label: "Sponsor",
     items: [
       { label: "Paket Sponsor", desc: "Diamond, Platinum, Gold, Silver, dan Bronze", href: "/sponsors" },
+      { label: "Unduh Proposal PDF", desc: "Proposal sponsorship & undangan perguruan tinggi", href: "/sponsors#unduh-proposal" },
       { label: "Benefit & Ketentuan", desc: "Bentuk kerja sama, hak logo, dan peraturan", href: "/sponsors#ketentuan" },
       { label: "Sponsor & Mitra", desc: "Area logo sponsor resmi BUF #11", href: "/sponsors#daftar-sponsor" },
     ],
@@ -111,9 +112,9 @@ export const navDropdowns = [
     id: "tentang",
     label: "Tentang",
     items: [
-      { label: "Panitia BUF #11", desc: "Pelindung, pengurus inti, koordinator divisi", href: "/panitia" },
+      { label: "Panitia BUF #11", desc: "Susunan panitia & dashboard presensi", href: "/panitia" },
       { label: "Kontak", desc: "Narahubung panitia, Instagram, QR & peta", href: "/kontak" },
-      { label: "Konfirmasi Peserta", desc: "Formulir konfirmasi kehadiran & pertanyaan", href: "/register" },
+      { label: "Presensi & Bukti Hadir", desc: "Isi presensi digital & dapatkan QR hadir", href: "/presensi" },
       { label: "FAQ", desc: "Pertanyaan yang sering diajukan", href: "/#faq" },
     ],
     highlight: {

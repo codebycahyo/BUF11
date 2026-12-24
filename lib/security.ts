@@ -1,0 +1,235 @@
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import type { NextRequest } from "next/server";
+import { ensureSchema, getSql, isDatabaseConfigured } from "@/lib/db";
+import type { ProposalTypeId } from "@/lib/validation";
+
+const PASS_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+export const PANITIA_COOKIE_NAME = "buf_panitia_session";
+
+function sha256(input: string): Buffer {
+  return createHash("sha256").update(input, "utf8").digest();
+}
+
+function getPanitiaPin(): string | null {
+  const pin = process.env.PANITIA_PIN?.trim();
+  return pin && pin.length >= 6 ? pin : null;
+}
+
+function getSessionSecret(): string | null {
+  const explicit = process.env.PANITIA_SESSION_SECRET?.trim();
+  if (explicit && explicit.length >= 16) return explicit;
+  const pin = getPanitiaPin();
+  if (!pin) return null;
+  return createHash("sha256").update(`buf11-session-derived:${pin}`).digest("hex");
+}
+
+function getProposalSigningSecret(): string {
+  const explicit =
+    process.env.PROPOSAL_SIGNING_SECRET?.trim() ||
+    process.env.PANITIA_SESSION_SECRET?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    "buf11-ephemeral-proposal-secret";
+  return createHash("sha256").update(`buf11-proposal:${explicit}`).digest("hex");
+}
+
+export function isPanitiaConfigured(): boolean {
+  return getPanitiaPin() !== null;
+}
+
+export function verifyPanitiaPin(candidate: string): boolean {
+  const expected = getPanitiaPin();
+  if (!expected || !candidate) return false;
+  const left = sha256(candidate.trim());
+  const right = sha256(expected);
+  return timingSafeEqual(left, right);
+}
+
+export function createPanitiaSessionToken(ttlSeconds = 60 * 60 * 12): string | null {
+  const secret = getSessionSecret();
+  if (!secret) return null;
+  const payload = Buffer.from(
+    JSON.stringify({
+      role: "panitia",
+      exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+    })
+  ).toString("base64url");
+  const sig = createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyPanitiaSessionToken(token: string | undefined | null): boolean {
+  if (!token) return false;
+  const secret = getSessionSecret();
+  if (!secret) return false;
+
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return false;
+
+  const expectedSig = createHmac("sha256", secret).update(payload).digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !timingSafeEqual(sigBuf, expectedBuf)) {
+    return false;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      role?: string;
+      exp?: number;
+    };
+    if (parsed.role !== "panitia" || typeof parsed.exp !== "number") return false;
+    return parsed.exp > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
+}
+
+export function signProposalToken(
+  proposalType: ProposalTypeId,
+  ttlSeconds = 60 * 15
+): string {
+  const secret = getProposalSigningSecret();
+  const payload = Buffer.from(
+    JSON.stringify({
+      type: proposalType,
+      exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+    })
+  ).toString("base64url");
+  const sig = createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyProposalToken(token: string | null): ProposalTypeId | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+
+  const secret = getProposalSigningSecret();
+  const expectedSig = createHmac("sha256", secret).update(payload).digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      type?: string;
+      exp?: number;
+    };
+    if (parsed.type !== "sponsorship" && parsed.type !== "kampus") return null;
+    if (typeof parsed.exp !== "number" || parsed.exp <= Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+    return parsed.type;
+  } catch {
+    return null;
+  }
+}
+
+export function generatePassCode(): string {
+  const bytes = randomBytes(6);
+  let code = "BUF11-";
+  for (let i = 0; i < 6; i += 1) {
+    code += PASS_ALPHABET[bytes[i] % PASS_ALPHABET.length];
+  }
+  return code;
+}
+
+export function buildAttendanceDedupeKey(
+  fullName: string,
+  origin: string,
+  visitDay: string
+): string {
+  const canonical = `${fullName.toLowerCase()}|${origin.toLowerCase()}|${visitDay.toLowerCase()}`;
+  return createHash("sha256").update(canonical, "utf8").digest("hex");
+}
+
+export function getClientIp(req: NextRequest): string {
+  const vercelIp = req.headers.get("x-vercel-forwarded-for");
+  if (vercelIp) return vercelIp.split(",")[0].trim();
+  const realIp = req.headers.get("x-real-ip");
+  if (realIp) return realIp.trim();
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return "unknown";
+}
+
+export function isBotTrapTriggered(
+  honeypot: string | undefined,
+  formOpenedAt: number | undefined
+): boolean {
+  if (honeypot && honeypot.trim().length > 0) return true;
+  if (typeof formOpenedAt === "number") {
+    const elapsed = Date.now() - formOpenedAt;
+    if (elapsed < 350 || elapsed > 1000 * 60 * 60 * 24 * 7) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Rate limiter terdistribusi berbasis Postgres agar tetap akurat di Vercel Serverless.
+ * Menggunakan jendela toleran tinggi untuk endpoint publik karena 500–1.000 siswa
+ * bisa mengakses dari satu IP Wi-Fi sekolah yang sama.
+ */
+export async function checkRateLimit(opts: {
+  scope: string;
+  identifier: string;
+  limit: number;
+  windowSeconds: number;
+}): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  if (!isDatabaseConfigured()) {
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+
+  await ensureSchema();
+  const sql = getSql();
+  const hashedId = createHash("sha256")
+    .update(`${opts.scope}:${opts.identifier}`)
+    .digest("hex")
+    .slice(0, 48);
+  const bucketKey = `${opts.scope}:${hashedId}`.slice(0, 128);
+
+  const rows = (await sql`
+    INSERT INTO buf_rate_limits (bucket_key, hit_count, reset_at)
+    VALUES (${bucketKey}, 1, NOW() + (${opts.windowSeconds} * INTERVAL '1 second'))
+    ON CONFLICT (bucket_key) DO UPDATE SET
+      hit_count = CASE
+        WHEN buf_rate_limits.reset_at <= NOW() THEN 1
+        ELSE buf_rate_limits.hit_count + 1
+      END,
+      reset_at = CASE
+        WHEN buf_rate_limits.reset_at <= NOW()
+          THEN NOW() + (${opts.windowSeconds} * INTERVAL '1 second')
+        ELSE buf_rate_limits.reset_at
+      END
+    RETURNING hit_count, EXTRACT(EPOCH FROM (reset_at - NOW()))::INTEGER AS ttl
+  `) as Array<{ hit_count: number; ttl: number }>;
+
+  if (Math.random() < 0.02) {
+    await sql`DELETE FROM buf_rate_limits WHERE reset_at < NOW() - INTERVAL '1 hour'`;
+  }
+
+  const row = rows[0];
+  if (!row) return { allowed: true, retryAfterSeconds: 0 };
+
+  return {
+    allowed: row.hit_count <= opts.limit,
+    retryAfterSeconds: Math.max(1, row.ttl || opts.windowSeconds),
+  };
+}
+
+/**
+ * Mencegah CSV Formula Injection saat file dibuka di Excel / Google Sheets.
+ */
+export function escapeCsvCell(raw: unknown): string {
+  const str = String(raw ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ");
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
