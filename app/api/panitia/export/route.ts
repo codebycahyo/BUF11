@@ -19,9 +19,67 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Database belum terhubung." }, { status: 503 });
   }
 
-  const exportType = req.nextUrl.searchParams.get("type") === "proposal" ? "proposal" : "presensi";
+  const exportType = req.nextUrl.searchParams.get("type") || "presensi";
 
   try {
+    if (exportType === "kesan-pesan") {
+      const rows = await withDb(
+        async (sql) =>
+          (await sql`
+            SELECT id, full_name, origin, role, rating, message, is_featured, created_at
+            FROM buf_guestbook
+            ORDER BY created_at DESC
+          `) as Array<{
+            id: string;
+            full_name: string;
+            origin: string;
+            role: string;
+            rating: number;
+            message: string;
+            is_featured: boolean;
+            created_at: string;
+          }>
+      );
+
+      const header = [
+        "ID",
+        "Nama Lengkap",
+        "Asal Sekolah / Kelas / Instansi",
+        "Kategori",
+        "Rating (1-5)",
+        "Kesan & Pesan",
+        "Status di Web Publik",
+        "Waktu Kirim",
+      ];
+      const lines = [
+        header.map(escapeCsvCell).join(","),
+        ...rows.map((r) =>
+          [
+            r.id,
+            r.full_name,
+            r.origin,
+            r.role,
+            r.rating,
+            r.message,
+            r.is_featured ? "Ditampilkan (Anonim)" : "Hanya Panitia",
+            r.created_at,
+          ]
+            .map(escapeCsvCell)
+            .join(",")
+        ),
+      ];
+
+      return new NextResponse(`\uFEFF${lines.join("\r\n")}`, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="kesan-pesan-buf11.csv"`,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+
     if (exportType === "proposal") {
       const rows = await withDb(
         async (sql) =>

@@ -21,10 +21,10 @@ export default function PrivasiPage() {
               Situs resmi {site.fullName} ({site.url}) dikelola sebagai pusat informasi kegiatan untuk siswa, orang tua, perguruan tinggi peserta, serta mitra sponsor di {site.location}.
             </p>
             <h2 className="font-display font-semibold text-lg text-ink pt-2">
-              1. Data Presensi &amp; Pemohon Proposal
+              1. Data Presensi, Pemohon Proposal &amp; Kesan Pesan
             </h2>
             <p>
-              Data yang Anda kirimkan melalui formulir presensi (<code>/presensi</code> atau <code>/register</code>) maupun formulir unduh proposal (<code>/sponsors</code>) disimpan secara terenkripsi ke database panitia {site.name}. Data tersebut hanya digunakan untuk verifikasi kehadiran, rekap statistik peserta, serta tindak lanjut kemitraan sponsor atau perguruan tinggi.
+              Data yang Anda kirimkan melalui formulir presensi (<code>/presensi</code> atau <code>/register</code>), unduh proposal (<code>/sponsors</code>), maupun kesan &amp; pesan (<code>/kesan-pesan</code>) disimpan ke database panitia {site.name}. Identitas pengirim kesan &amp; pesan hanya dilihat oleh panitia; apabila sebuah pesan dipilih untuk ditayangkan di halaman publik, nama lengkap dan asal instansi Anda tidak ditampilkan (anonim).
             </p>
             <h2 className="font-display font-semibold text-lg text-ink pt-2">
               2. Penyimpanan Lokal di Peramban

@@ -99,6 +99,23 @@ export async function ensureSchema(): Promise<void> {
         CREATE INDEX IF NOT EXISTS idx_buf_rate_limits_reset_at
         ON buf_rate_limits (reset_at)
       `;
+      await sql`
+        CREATE TABLE IF NOT EXISTS buf_guestbook (
+          id BIGSERIAL PRIMARY KEY,
+          full_name VARCHAR(100) NOT NULL,
+          origin VARCHAR(140) NOT NULL,
+          role VARCHAR(60) NOT NULL,
+          rating SMALLINT NOT NULL DEFAULT 5,
+          message VARCHAR(400) NOT NULL,
+          is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+          dedupe_key CHAR(64) NOT NULL UNIQUE,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`
+        CREATE INDEX IF NOT EXISTS idx_buf_guestbook_featured
+        ON buf_guestbook (is_featured, created_at DESC)
+      `;
     })().catch((err) => {
       schemaReadyPromise = null;
       throw err;

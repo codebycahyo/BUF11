@@ -34,7 +34,9 @@ export async function GET(req: NextRequest) {
             (SELECT COUNT(*)::INTEGER FROM buf_attendances WHERE visit_day IN ('hari-1', 'keduanya')) AS day1_count,
             (SELECT COUNT(*)::INTEGER FROM buf_attendances WHERE visit_day IN ('hari-2', 'keduanya')) AS day2_count,
             (SELECT COUNT(*)::INTEGER FROM buf_attendances WHERE role = 'Peserta Eksternal (Hari ke-2)') AS external_count,
-            (SELECT COUNT(*)::INTEGER FROM buf_proposal_leads) AS proposal_count
+            (SELECT COUNT(*)::INTEGER FROM buf_proposal_leads) AS proposal_count,
+            (SELECT COUNT(*)::INTEGER FROM buf_guestbook) AS guestbook_count,
+            (SELECT COUNT(*)::INTEGER FROM buf_guestbook WHERE is_featured = TRUE) AS guestbook_featured_count
         `,
         sql`
           SELECT id, pass_code, full_name, origin, role, visit_day, phone, interest, checked_in, checked_in_at, created_at
@@ -64,6 +66,8 @@ export async function GET(req: NextRequest) {
       day2_count: number;
       external_count: number;
       proposal_count: number;
+      guestbook_count: number;
+      guestbook_featured_count: number;
     }>;
     const attendanceRows = rawAttendanceRows as Array<{
       id: string;
@@ -95,6 +99,8 @@ export async function GET(req: NextRequest) {
       day2_count: 0,
       external_count: 0,
       proposal_count: 0,
+      guestbook_count: 0,
+      guestbook_featured_count: 0,
     };
 
     return NextResponse.json(

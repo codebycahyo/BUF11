@@ -117,6 +117,27 @@ export const panitiaCheckInSchema = z.object({
   checkedIn: z.boolean(),
 });
 
+export const guestbookSchema = z.object({
+  fullName: cleanTextField(2, 100, "Nama lengkap"),
+  origin: cleanTextField(2, 140, "Kelas / asal sekolah / instansi"),
+  role: z.enum(ATTENDANCE_ROLES, {
+    error: "Kategori pengunjung tidak valid.",
+  }),
+  rating: z
+    .number()
+    .int()
+    .min(1, "Pilih rating 1 sampai 5.")
+    .max(5, "Pilih rating 1 sampai 5."),
+  message: cleanTextField(5, 400, "Kesan dan pesan"),
+  companyWebsite: z.string().optional().default(""),
+  formOpenedAt: z.number().finite().optional(),
+});
+
+export const panitiaGuestbookToggleSchema = z.object({
+  id: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]),
+  isFeatured: z.boolean(),
+});
+
 export function visitDayLabel(id: string): string {
   return VISIT_DAYS.find((d) => d.id === id)?.label ?? id;
 }

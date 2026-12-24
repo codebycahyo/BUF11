@@ -149,6 +149,11 @@ export function buildAttendanceDedupeKey(
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }
 
+export function buildGuestbookDedupeKey(fullName: string, message: string): string {
+  const canonical = `${fullName.toLowerCase()}|${message.toLowerCase()}`;
+  return createHash("sha256").update(canonical, "utf8").digest("hex");
+}
+
 export function getClientIp(req: NextRequest): string {
   const vercelIp = req.headers.get("x-vercel-forwarded-for");
   if (vercelIp) return vercelIp.split(",")[0].trim();

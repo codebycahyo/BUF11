@@ -21,6 +21,7 @@ const columns = [
       { label: "Dashboard Panitia", href: "/panitia/presensi" },
       { label: "Kontak", href: "/kontak" },
       { label: "Presensi peserta", href: "/presensi" },
+      { label: "Kesan & pesan", href: "/kesan-pesan" },
       { label: "Privasi", href: "/privasi" },
       { label: "Ketentuan", href: "/ketentuan" },
       { label: "Portal SMANSABA", href: site.schoolUrl },

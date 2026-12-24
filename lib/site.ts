@@ -100,6 +100,7 @@ export const navDropdowns = [
       { label: "Gallery", desc: "Dokumentasi visual momen pameran & talkshow", href: "/gallery" },
       { label: "Archive (BUF #1–#10)", desc: "Rekam jejak perjalanan edisi sebelumnya", href: "/archive" },
       { label: "Cerita & Suara Kampus", desc: "Sorotan cerita alumni, kampus, dan narasumber", href: "/#cerita" },
+      { label: "Kesan & Pesan", desc: "Kirim masukan untuk panitia & baca suara anonim", href: "/kesan-pesan" },
     ],
     highlight: {
       badge: "Edisi ke-11",

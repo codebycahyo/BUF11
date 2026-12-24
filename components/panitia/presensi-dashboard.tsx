@@ -14,6 +14,9 @@ import {
   UserCheck,
   Copy,
   Check,
+  Eye,
+  EyeOff,
+  Star,
 } from "lucide-react";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -44,6 +47,17 @@ type ProposalRow = {
   created_at: string;
 };
 
+type GuestbookRow = {
+  id: string;
+  full_name: string;
+  origin: string;
+  role: string;
+  rating: number;
+  message: string;
+  is_featured: boolean;
+  created_at: string;
+};
+
 type Stats = {
   total_registered: number;
   total_checked_in: number;
@@ -51,6 +65,8 @@ type Stats = {
   day2_count: number;
   external_count: number;
   proposal_count: number;
+  guestbook_count: number;
+  guestbook_featured_count: number;
 };
 
 function formatTime(iso: string | null): string {
@@ -78,10 +94,11 @@ export function PresensiDashboard() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
 
-  const [tab, setTab] = useState<"presensi" | "proposal" | "qr">("presensi");
+  const [tab, setTab] = useState<"presensi" | "proposal" | "kesan-pesan" | "qr">("presensi");
   const [search, setSearch] = useState("");
   const [dayFilter, setDayFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [guestbookStatusFilter, setGuestbookStatusFilter] = useState<"all" | "featured" | "hidden">("all");
 
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -92,13 +109,17 @@ export function PresensiDashboard() {
     day2_count: 0,
     external_count: 0,
     proposal_count: 0,
+    guestbook_count: 0,
+    guestbook_featured_count: 0,
   });
   const [attendances, setAttendances] = useState<AttendanceRow[]>([]);
   const [proposals, setProposals] = useState<ProposalRow[]>([]);
+  const [guestbookItems, setGuestbookItems] = useState<GuestbookRow[]>([]);
 
   const [quickCode, setQuickCode] = useState(initialCode);
   const [quickStatus, setQuickStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [togglingCode, setTogglingCode] = useState<string | null>(null);
+  const [togglingGuestbookId, setTogglingGuestbookId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
 
   const fetchDashboard = useCallback(async () => {
@@ -110,10 +131,16 @@ export function PresensiDashboard() {
       if (dayFilter !== "all") params.set("day", dayFilter);
       if (roleFilter !== "all") params.set("role", roleFilter);
 
-      const res = await fetch(`/api/panitia/presensi?${params.toString()}`, {
-        cache: "no-store",
-      });
-      if (res.status === 401) {
+      const gbParams = new URLSearchParams();
+      if (search.trim()) gbParams.set("q", search.trim());
+      if (guestbookStatusFilter !== "all") gbParams.set("status", guestbookStatusFilter);
+
+      const [res, gbRes] = await Promise.all([
+        fetch(`/api/panitia/presensi?${params.toString()}`, { cache: "no-store" }),
+        fetch(`/api/panitia/kesan-pesan?${gbParams.toString()}`, { cache: "no-store" }),
+      ]);
+
+      if (res.status === 401 || gbRes.status === 401) {
         setAuthenticated(false);
         return;
       }
@@ -130,12 +157,17 @@ export function PresensiDashboard() {
       if (payload.stats) setStats(payload.stats);
       if (payload.attendances) setAttendances(payload.attendances);
       if (payload.proposals) setProposals(payload.proposals);
+
+      if (gbRes.ok) {
+        const gbPayload = (await gbRes.json()) as { items?: GuestbookRow[] };
+        if (Array.isArray(gbPayload.items)) setGuestbookItems(gbPayload.items);
+      }
     } catch {
       setDataError("Koneksi ke server terganggu.");
     } finally {
       setLoadingData(false);
     }
-  }, [search, dayFilter, roleFilter]);
+  }, [search, dayFilter, roleFilter, guestbookStatusFilter]);
 
   useEffect(() => {
     fetch("/api/panitia/auth", { cache: "no-store" })
@@ -221,6 +253,22 @@ export function PresensiDashboard() {
       setQuickStatus({ ok: false, msg: "Gagal menghubungi server." });
     } finally {
       setTogglingCode(null);
+    }
+  }
+
+  async function handleToggleGuestbook(id: string, isFeatured: boolean) {
+    setTogglingGuestbookId(id);
+    try {
+      const res = await fetch("/api/panitia/kesan-pesan", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, isFeatured }),
+      });
+      if (res.ok) {
+        await fetchDashboard();
+      }
+    } finally {
+      setTogglingGuestbookId(null);
     }
   }
 
@@ -335,7 +383,7 @@ export function PresensiDashboard() {
       </div>
 
       {/* Ringkasan Statistik */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
         {[
           { label: "Total Terdaftar", value: stats.total_registered },
           { label: "Check-in Lokasi", value: stats.total_checked_in },
@@ -343,6 +391,7 @@ export function PresensiDashboard() {
           { label: "Hadir Hari 2", value: stats.day2_count },
           { label: "Peserta Eksternal", value: stats.external_count },
           { label: "Unduh Proposal", value: stats.proposal_count },
+          { label: "Kesan & Pesan", value: stats.guestbook_count },
         ].map((item) => (
           <div
             key={item.label}
@@ -403,11 +452,12 @@ export function PresensiDashboard() {
 
       {/* Tab Navigasi */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-line bg-white p-1">
+        <div className="inline-flex flex-wrap rounded-lg border border-line bg-white p-1 gap-1">
           {[
-            { id: "presensi", label: `Data Presensi (${stats.total_registered})` },
-            { id: "proposal", label: `Pengunduh Proposal (${stats.proposal_count})` },
-            { id: "qr", label: "Poster QR Publikasi" },
+            { id: "presensi", label: `Presensi (${stats.total_registered})` },
+            { id: "proposal", label: `Proposal (${stats.proposal_count})` },
+            { id: "kesan-pesan", label: `Kesan & Pesan (${stats.guestbook_count})` },
+            { id: "qr", label: "Poster QR" },
           ].map((t) => (
             <button
               key={t.id}
@@ -425,11 +475,19 @@ export function PresensiDashboard() {
 
         {tab !== "qr" ? (
           <a
-            href={`/api/panitia/export?type=${tab === "proposal" ? "proposal" : "presensi"}`}
+            href={`/api/panitia/export?type=${tab}`}
             className="min-h-[40px] px-4 py-2 rounded-md border border-line bg-white hover:bg-cream text-xs font-semibold text-ink inline-flex items-center gap-1.5"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Export CSV ({tab === "proposal" ? "Proposal" : "Presensi"})</span>
+            <span>
+              Export CSV (
+              {tab === "proposal"
+                ? "Proposal"
+                : tab === "kesan-pesan"
+                  ? "Kesan & Pesan"
+                  : "Presensi"}
+              )
+            </span>
           </a>
         ) : null}
       </div>
@@ -614,7 +672,110 @@ export function PresensiDashboard() {
         </div>
       ) : null}
 
-      {/* Tab 3: Poster QR Publikasi */}
+      {/* Tab 3: Kesan & Pesan */}
+      {tab === "kesan-pesan" ? (
+        <div className="rounded-lg border border-line bg-white p-5 shadow-soft space-y-4">
+          <div className="flex flex-col sm:flex-row gap-3 justify-between">
+            <div className="relative flex-1 max-w-md">
+              <Search className="h-4 w-4 text-ink-muted absolute left-3.5 top-3.5" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama pengirim, asal, atau isi pesan…"
+                className="h-11 w-full rounded-md border border-line/30 bg-cream/30 pl-10 pr-4 text-sm text-ink focus:border-ink focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <select
+                value={guestbookStatusFilter}
+                onChange={(e) =>
+                  setGuestbookStatusFilter(e.target.value as typeof guestbookStatusFilter)
+                }
+                className="h-11 rounded-md border border-line/30 bg-white px-3 text-xs font-medium text-ink"
+              >
+                <option value="all">Semua Pesan ({stats.guestbook_count})</option>
+                <option value="featured">Ditampilkan Anonim ({stats.guestbook_featured_count})</option>
+                <option value="hidden">Hanya di Panitia</option>
+              </select>
+            </div>
+          </div>
+
+          <p className="text-xs text-ink-muted">
+            Nama &amp; asal pengirim selalu terlihat di sini. Jika Anda klik <strong>Tampilkan (Anonim)</strong>, hanya isi pesan, rating, dan kategori yang tampil di halaman publik <code>/kesan-pesan</code> (nama tetap disembunyikan).
+          </p>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs sm:text-sm border-collapse">
+              <thead>
+                <tr className="border-b border-line text-xs uppercase text-ink-muted">
+                  <th className="py-3 pr-3">Pengirim (Internal)</th>
+                  <th className="py-3 pr-3">Rating</th>
+                  <th className="py-3 pr-3">Kesan &amp; Pesan</th>
+                  <th className="py-3 text-right">Tampilkan ke Publik</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/20">
+                {guestbookItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-sm text-ink-muted">
+                      Belum ada kesan &amp; pesan masuk yang sesuai filter.
+                    </td>
+                  </tr>
+                ) : (
+                  guestbookItems.map((row) => (
+                    <tr key={row.id} className="align-top">
+                      <td className="py-3 pr-3">
+                        <div className="font-semibold text-ink">{row.full_name}</div>
+                        <div className="text-xs text-ink-muted">{row.origin}</div>
+                        <div className="text-[11px] text-ink-muted mt-0.5">
+                          {row.role} · {formatTime(row.created_at)}
+                        </div>
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+                          {row.rating}/5
+                        </span>
+                      </td>
+                      <td className="py-3 pr-3 text-xs sm:text-sm text-ink max-w-md leading-relaxed">
+                        {row.message}
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={togglingGuestbookId === row.id}
+                          onClick={() => handleToggleGuestbook(row.id, !row.is_featured)}
+                          className={cn(
+                            "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors",
+                            row.is_featured
+                              ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
+                              : "bg-cream border-line/40 text-ink hover:bg-ink hover:text-white"
+                          )}
+                        >
+                          {row.is_featured ? (
+                            <>
+                              <Eye className="h-3.5 w-3.5" />
+                              <span>Tampil (Anonim)</span>
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="h-3.5 w-3.5" />
+                              <span>Tampilkan (Anonim)</span>
+                            </>
+                          )}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Tab 4: Poster QR Publikasi */}
       {tab === "qr" ? (
         <div className="rounded-lg border border-line bg-white p-6 sm:p-8 shadow-soft space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
@@ -637,12 +798,17 @@ export function PresensiDashboard() {
             </button>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-3">
             {[
               {
                 title: "Scan Presensi & Bukti Hadir BUF #11",
                 subtitle: "Untuk Siswa Internal, Tamu Eksternal Hari ke-2, & Perwakilan Kampus",
                 url: `${site.url}/presensi`,
+              },
+              {
+                title: "Kesan & Pesan Pengunjung (Anonim)",
+                subtitle: "Untuk Siswa, Tamu, & Alumni Memberi Masukan Evaluasi Acara",
+                url: `${site.url}/kesan-pesan`,
               },
               {
                 title: "Direktori 30 Kampus & Unduh Proposal",
