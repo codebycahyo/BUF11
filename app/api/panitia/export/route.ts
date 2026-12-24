@@ -26,9 +26,10 @@ export async function GET(req: NextRequest) {
     if (exportType === "booth-ranking") {
       const rows = (await withDb((sql) =>
         sql`
-          SELECT campus_slug, COUNT(*)::INTEGER AS visits
-          FROM buf_booth_visits
-          GROUP BY campus_slug
+          SELECT v.campus_slug, COUNT(*)::INTEGER AS visits
+          FROM buf_booth_visits v
+          INNER JOIN buf_attendances a ON a.pass_code = v.pass_code
+          GROUP BY v.campus_slug
         `
       )) as Array<{ campus_slug: string; visits: number }>;
 

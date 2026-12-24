@@ -37,8 +37,8 @@ export async function GET(req: NextRequest) {
             (SELECT COUNT(*)::INTEGER FROM buf_proposal_leads) AS proposal_count,
             (SELECT COUNT(*)::INTEGER FROM buf_guestbook) AS guestbook_count,
             (SELECT COUNT(*)::INTEGER FROM buf_guestbook WHERE is_featured = TRUE) AS guestbook_featured_count,
-            (SELECT COUNT(*)::INTEGER FROM buf_booth_visits) AS booth_visits_count,
-            (SELECT COUNT(*)::INTEGER FROM (SELECT pass_code FROM buf_booth_visits GROUP BY pass_code HAVING COUNT(*) >= ${BOOTH_TARGET}) sub) AS booth_completed_count
+            (SELECT COUNT(*)::INTEGER FROM buf_booth_visits v INNER JOIN buf_attendances a ON a.pass_code = v.pass_code) AS booth_visits_count,
+            (SELECT COUNT(*)::INTEGER FROM (SELECT v.pass_code FROM buf_booth_visits v INNER JOIN buf_attendances a ON a.pass_code = v.pass_code GROUP BY v.pass_code HAVING COUNT(*) >= ${BOOTH_TARGET}) sub) AS booth_completed_count
         `,
         sql`
           SELECT id, pass_code, full_name, origin, role, visit_day, phone, interest, checked_in, checked_in_at, created_at
@@ -228,14 +228,18 @@ export async function DELETE(req: NextRequest) {
     }
 
     const { passCode } = parsed.data;
-    const deleted = await withDb(async (sql) => {
-      await sql`DELETE FROM buf_booth_visits WHERE pass_code = ${passCode}`;
-      return (await sql`
-        DELETE FROM buf_attendances
-        WHERE pass_code = ${passCode}
-        RETURNING pass_code
-      `) as Array<{ pass_code: string }>;
-    });
+    const deleted = await withDb(
+      async (sql) =>
+        (await sql`
+          WITH deleted_visits AS (
+            DELETE FROM buf_booth_visits
+            WHERE pass_code = ${passCode}
+          )
+          DELETE FROM buf_attendances
+          WHERE pass_code = ${passCode}
+          RETURNING pass_code
+        `) as Array<{ pass_code: string }>
+    );
     if (deleted.length === 0) {
       return NextResponse.json(
         { error: `Kode hadir ${passCode} tidak ditemukan.` },

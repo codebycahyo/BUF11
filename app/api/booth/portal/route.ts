@@ -36,19 +36,19 @@ export async function GET(req: NextRequest) {
             COUNT(*) FILTER (WHERE a.visit_day IN ('hari-2', 'keduanya'))::INTEGER AS day2_visits,
             COUNT(*) FILTER (WHERE a.role = 'Peserta Eksternal (Hari ke-2)')::INTEGER AS external_visits
           FROM buf_booth_visits v
-          LEFT JOIN buf_attendances a ON a.pass_code = v.pass_code
+          INNER JOIN buf_attendances a ON a.pass_code = v.pass_code
           WHERE v.campus_slug = ${uni.slug}
         `,
         sql`
           SELECT
             v.pass_code,
-            COALESCE(a.full_name, 'Peserta BUF #11') AS full_name,
-            COALESCE(a.origin, '–') AS origin,
-            COALESCE(a.role, '–') AS role,
-            COALESCE(a.visit_day, 'hari-1') AS visit_day,
+            a.full_name,
+            a.origin,
+            a.role,
+            a.visit_day,
             v.created_at AS visited_at
           FROM buf_booth_visits v
-          LEFT JOIN buf_attendances a ON a.pass_code = v.pass_code
+          INNER JOIN buf_attendances a ON a.pass_code = v.pass_code
           WHERE v.campus_slug = ${uni.slug}
           ORDER BY v.created_at DESC
           LIMIT 100

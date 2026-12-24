@@ -365,6 +365,9 @@ export function PresensiDashboard() {
         setAttendances((prev) =>
           prev.filter((item) => item.pass_code !== deleteTarget.keyValue)
         );
+        setBoothParticipants((prev) =>
+          prev.filter((item) => item.pass_code !== deleteTarget.keyValue)
+        );
       }
       setDeleteTarget(null);
       await fetchDashboard();
