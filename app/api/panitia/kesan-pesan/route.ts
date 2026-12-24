@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
 import { PANITIA_COOKIE_NAME, verifyPanitiaSessionToken } from "@/lib/security";
-import { panitiaGuestbookToggleSchema, sanitizePlainText } from "@/lib/validation";
+import {
+  panitiaGuestbookToggleSchema,
+  positiveIdSchema,
+  sanitizePlainText,
+} from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -106,5 +110,50 @@ export async function PATCH(req: NextRequest) {
       { error: "Gagal memperbarui status tampil pesan." },
       { status: 500 }
     );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  if (!isAuthorized(req)) {
+    return NextResponse.json({ error: "Sesi panitia tidak valid." }, { status: 401 });
+  }
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: "Database belum terhubung." }, { status: 503 });
+  }
+
+  let rawId: unknown = req.nextUrl.searchParams.get("id");
+  if (rawId === null) {
+    try {
+      const body = (await req.json()) as { id?: unknown };
+      rawId = body.id;
+    } catch {
+      return NextResponse.json({ error: "ID pesan tidak valid." }, { status: 400 });
+    }
+  }
+
+  const parsed = positiveIdSchema.safeParse(rawId);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "ID pesan tidak valid." }, { status: 400 });
+  }
+
+  const targetId = String(parsed.data);
+
+  try {
+    const deleted = await withDb(
+      async (sql) =>
+        (await sql`
+          DELETE FROM buf_guestbook
+          WHERE id = ${targetId}::BIGINT
+          RETURNING id
+        `) as Array<{ id: string }>
+    );
+
+    if (deleted.length === 0) {
+      return NextResponse.json({ error: "Pesan tidak ditemukan." }, { status: 404 });
+    }
+
+    return NextResponse.json({ deletedId: deleted[0].id });
+  } catch {
+    return NextResponse.json({ error: "Gagal menghapus pesan." }, { status: 500 });
   }
 }

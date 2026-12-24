@@ -128,10 +128,29 @@ export const guestbookSchema = z.object({
   formOpenedAt: z.number().finite().optional(),
 });
 
+export const positiveIdSchema = z.union([
+  z.number().int().positive(),
+  z.string().regex(/^\d+$/, "ID tidak valid."),
+]);
+
 export const panitiaGuestbookToggleSchema = z.object({
-  id: z.union([z.number().int().positive(), z.string().regex(/^\d+$/)]),
+  id: positiveIdSchema,
   isFeatured: z.boolean(),
 });
+
+export const panitiaDeleteRecordSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("attendance"),
+    passCode: z
+      .string()
+      .transform((v) => sanitizePlainText(v).toUpperCase())
+      .refine((v) => /^BUF11-[A-Z0-9]{6}$/.test(v), "Format kode hadir tidak valid."),
+  }),
+  z.object({
+    type: z.literal("proposal"),
+    id: positiveIdSchema,
+  }),
+]);
 
 export function visitDayLabel(id: string): string {
   return VISIT_DAYS.find((d) => d.id === id)?.label ?? id;

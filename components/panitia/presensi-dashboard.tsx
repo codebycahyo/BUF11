@@ -17,6 +17,7 @@ import {
   Eye,
   EyeOff,
   Star,
+  Trash2,
 } from "lucide-react";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -117,6 +118,8 @@ export function PresensiDashboard() {
   const [quickStatus, setQuickStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [togglingCode, setTogglingCode] = useState<string | null>(null);
   const [togglingGuestbookId, setTogglingGuestbookId] = useState<string | null>(null);
+  const [confirmDeleteKey, setConfirmDeleteKey] = useState<string | null>(null);
+  const [deletingKey, setDeletingKey] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
 
   const fetchDashboard = useCallback(async () => {
@@ -266,6 +269,45 @@ export function PresensiDashboard() {
       }
     } finally {
       setTogglingGuestbookId(null);
+    }
+  }
+
+  async function handleDeleteRecord(
+    kind: "attendance" | "proposal" | "guestbook",
+    keyValue: string
+  ) {
+    const compositeKey = `${kind}:${keyValue}`;
+    setDeletingKey(compositeKey);
+    setDataError(null);
+    try {
+      const res =
+        kind === "guestbook"
+          ? await fetch("/api/panitia/kesan-pesan", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: keyValue }),
+            })
+          : await fetch("/api/panitia/presensi", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(
+                kind === "proposal"
+                  ? { type: "proposal", id: keyValue }
+                  : { type: "attendance", passCode: keyValue }
+              ),
+            });
+
+      if (!res.ok) {
+        const err = (await res.json()) as { error?: string };
+        setDataError(err.error || "Gagal menghapus data.");
+        return;
+      }
+      setConfirmDeleteKey(null);
+      await fetchDashboard();
+    } catch {
+      setDataError("Koneksi ke server terganggu saat menghapus data.");
+    } finally {
+      setDeletingKey(null);
     }
   }
 
@@ -578,20 +620,51 @@ export function PresensiDashboard() {
                         {row.phone ? <div className="font-mono mt-0.5">{row.phone}</div> : null}
                       </td>
                       <td className="py-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          disabled={togglingCode === row.pass_code}
-                          onClick={() => handleToggleCheckIn(row.pass_code, !row.checked_in)}
-                          className={cn(
-                            "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 border transition-colors",
-                            row.checked_in
-                              ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
-                              : "bg-cream border-line/40 text-ink hover:bg-ink hover:text-white"
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={togglingCode === row.pass_code}
+                            onClick={() => handleToggleCheckIn(row.pass_code, !row.checked_in)}
+                            className={cn(
+                              "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 border transition-colors",
+                              row.checked_in
+                                ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
+                                : "bg-cream border-line/40 text-ink hover:bg-ink hover:text-white"
+                            )}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>{row.checked_in ? "Hadir" : "Check-in"}</span>
+                          </button>
+
+                          {confirmDeleteKey === `attendance:${row.pass_code}` ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={deletingKey === `attendance:${row.pass_code}`}
+                                onClick={() => handleDeleteRecord("attendance", row.pass_code)}
+                                className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                              >
+                                {deletingKey === `attendance:${row.pass_code}` ? "…" : "Yakin?"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteKey(null)}
+                                className="px-2 py-1.5 rounded-md text-xs font-semibold border border-line/30 bg-white text-ink-muted hover:text-ink"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`Hapus presensi ${row.full_name}`}
+                              onClick={() => setConfirmDeleteKey(`attendance:${row.pass_code}`)}
+                              className="p-1.5 rounded-md border border-line/30 bg-white text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           )}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>{row.checked_in ? "Hadir" : "Check-in"}</span>
-                        </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -650,14 +723,44 @@ export function PresensiDashboard() {
                         </td>
                         <td className="py-3 pr-3 text-xs text-ink-muted">{row.notes || "–"}</td>
                         <td className="py-3 text-right whitespace-nowrap">
-                          <a
-                            href={`https://wa.me/${waDigits}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-md bg-ink text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-ink-soft"
-                          >
-                            Chat {row.whatsapp} ↗
-                          </a>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <a
+                              href={`https://wa.me/${waDigits}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-3 py-1.5 rounded-md bg-ink text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-ink-soft"
+                            >
+                              Chat {row.whatsapp} ↗
+                            </a>
+                            {confirmDeleteKey === `proposal:${row.id}` ? (
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={deletingKey === `proposal:${row.id}`}
+                                  onClick={() => handleDeleteRecord("proposal", String(row.id))}
+                                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                                >
+                                  {deletingKey === `proposal:${row.id}` ? "…" : "Yakin?"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteKey(null)}
+                                  className="px-2 py-1.5 rounded-md text-xs font-semibold border border-line/30 bg-white text-ink-muted hover:text-ink"
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                aria-label={`Hapus data proposal ${row.full_name}`}
+                                onClick={() => setConfirmDeleteKey(`proposal:${row.id}`)}
+                                className="p-1.5 rounded-md border border-line/30 bg-white text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -735,29 +838,60 @@ export function PresensiDashboard() {
                         {row.message}
                       </td>
                       <td className="py-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          disabled={togglingGuestbookId === row.id}
-                          onClick={() => handleToggleGuestbook(row.id, !row.is_featured)}
-                          className={cn(
-                            "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors",
-                            row.is_featured
-                              ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
-                              : "bg-cream border-line/40 text-ink hover:bg-ink hover:text-white"
-                          )}
-                        >
-                          {row.is_featured ? (
-                            <>
-                              <Eye className="h-3.5 w-3.5" />
-                              <span>Tampil (Anonim)</span>
-                            </>
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={togglingGuestbookId === row.id}
+                            onClick={() => handleToggleGuestbook(row.id, !row.is_featured)}
+                            className={cn(
+                              "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors",
+                              row.is_featured
+                                ? "bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100"
+                                : "bg-cream border-line/40 text-ink hover:bg-ink hover:text-white"
+                            )}
+                          >
+                            {row.is_featured ? (
+                              <>
+                                <Eye className="h-3.5 w-3.5" />
+                                <span>Tampil (Anonim)</span>
+                              </>
+                            ) : (
+                              <>
+                                <EyeOff className="h-3.5 w-3.5" />
+                                <span>Tampilkan (Anonim)</span>
+                              </>
+                            )}
+                          </button>
+
+                          {confirmDeleteKey === `guestbook:${row.id}` ? (
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={deletingKey === `guestbook:${row.id}`}
+                                onClick={() => handleDeleteRecord("guestbook", String(row.id))}
+                                className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                              >
+                                {deletingKey === `guestbook:${row.id}` ? "…" : "Yakin?"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteKey(null)}
+                                className="px-2 py-1.5 rounded-md text-xs font-semibold border border-line/30 bg-white text-ink-muted hover:text-ink"
+                              >
+                                Batal
+                              </button>
+                            </div>
                           ) : (
-                            <>
-                              <EyeOff className="h-3.5 w-3.5" />
-                              <span>Tampilkan (Anonim)</span>
-                            </>
+                            <button
+                              type="button"
+                              aria-label="Hapus kesan dan pesan ini"
+                              onClick={() => setConfirmDeleteKey(`guestbook:${row.id}`)}
+                              className="p-1.5 rounded-md border border-line/30 bg-white text-ink-muted hover:border-red-300 hover:bg-red-50 hover:text-red-700 transition-colors"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
                           )}
-                        </button>
+                        </div>
                       </td>
                     </tr>
                   ))

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
 import { PANITIA_COOKIE_NAME, verifyPanitiaSessionToken } from "@/lib/security";
-import { panitiaCheckInSchema, sanitizePlainText } from "@/lib/validation";
+import {
+  panitiaCheckInSchema,
+  panitiaDeleteRecordSchema,
+  sanitizePlainText,
+} from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -176,6 +180,70 @@ export async function PATCH(req: NextRequest) {
   } catch {
     return NextResponse.json(
       { error: "Gagal memperbarui status check-in. Coba ulangi." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  if (!isAuthorized(req)) {
+    return NextResponse.json({ error: "Sesi panitia tidak valid." }, { status: 401 });
+  }
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({ error: "Database belum terhubung." }, { status: 503 });
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 });
+  }
+
+  const parsed = panitiaDeleteRecordSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Parameter hapus tidak valid." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    if (parsed.data.type === "proposal") {
+      const targetId = String(parsed.data.id);
+      const deleted = await withDb(
+        async (sql) =>
+          (await sql`
+            DELETE FROM buf_proposal_leads
+            WHERE id = ${targetId}::BIGINT
+            RETURNING id
+          `) as Array<{ id: string }>
+      );
+      if (deleted.length === 0) {
+        return NextResponse.json({ error: "Data proposal tidak ditemukan." }, { status: 404 });
+      }
+      return NextResponse.json({ deletedId: deleted[0].id });
+    }
+
+    const { passCode } = parsed.data;
+    const deleted = await withDb(
+      async (sql) =>
+        (await sql`
+          DELETE FROM buf_attendances
+          WHERE pass_code = ${passCode}
+          RETURNING pass_code
+        `) as Array<{ pass_code: string }>
+    );
+    if (deleted.length === 0) {
+      return NextResponse.json(
+        { error: `Kode hadir ${passCode} tidak ditemukan.` },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json({ deletedPassCode: deleted[0].pass_code });
+  } catch {
+    return NextResponse.json(
+      { error: "Gagal menghapus data. Coba ulangi sebentar lagi." },
       { status: 500 }
     );
   }
