@@ -118,11 +118,6 @@ export const panitiaCheckInSchema = z.object({
 });
 
 export const guestbookSchema = z.object({
-  fullName: cleanTextField(2, 100, "Nama lengkap"),
-  origin: cleanTextField(2, 140, "Kelas / asal sekolah / instansi"),
-  role: z.enum(ATTENDANCE_ROLES, {
-    error: "Kategori pengunjung tidak valid.",
-  }),
   rating: z
     .number()
     .int()

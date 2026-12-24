@@ -12,8 +12,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Mengembalikan hanya pesan pilihan (is_featured = TRUE) secara ANONIM:
- * kolom full_name dan origin TIDAK pernah diseleksi/dikirim ke endpoint publik.
+ * Mengembalikan hanya pesan pilihan (is_featured = TRUE) secara anonim (rating & pesan saja).
  */
 export async function GET() {
   if (!isDatabaseConfigured()) {
@@ -24,14 +23,13 @@ export async function GET() {
     const rows = await withDb(
       async (sql) =>
         (await sql`
-          SELECT id, role, rating, message, created_at
+          SELECT id, rating, message, created_at
           FROM buf_guestbook
           WHERE is_featured = TRUE
           ORDER BY created_at DESC
           LIMIT 60
         `) as Array<{
           id: string;
-          role: string;
           rating: number;
           message: string;
           created_at: string;
@@ -40,7 +38,6 @@ export async function GET() {
 
     const items = rows.map((row) => ({
       id: row.id,
-      role: row.role,
       rating: row.rating,
       message: row.message,
       createdAt: row.created_at,
@@ -111,7 +108,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const dedupeKey = buildGuestbookDedupeKey(data.fullName, data.message);
+    const dedupeKey = buildGuestbookDedupeKey(data.message);
 
     const inserted = await withDb(
       async (sql) =>
@@ -126,9 +123,9 @@ export async function POST(req: NextRequest) {
             dedupe_key
           )
           VALUES (
-            ${data.fullName},
-            ${data.origin},
-            ${data.role},
+            'Anonim',
+            '-',
+            'Pengunjung BUF #11',
             ${data.rating},
             ${data.message},
             FALSE,

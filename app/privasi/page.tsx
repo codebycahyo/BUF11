@@ -24,7 +24,7 @@ export default function PrivasiPage() {
               1. Data Presensi, Pemohon Proposal &amp; Kesan Pesan
             </h2>
             <p>
-              Data yang Anda kirimkan melalui formulir presensi (<code>/presensi</code> atau <code>/register</code>), unduh proposal (<code>/sponsors</code>), maupun kesan &amp; pesan (<code>/kesan-pesan</code>) disimpan ke database panitia {site.name}. Identitas pengirim kesan &amp; pesan hanya dilihat oleh panitia; apabila sebuah pesan dipilih untuk ditayangkan di halaman publik, nama lengkap dan asal instansi Anda tidak ditampilkan (anonim).
+              Data yang Anda kirimkan melalui formulir presensi (<code>/presensi</code> atau <code>/register</code>) serta unduh proposal (<code>/sponsors</code>) disimpan ke database panitia {site.name} untuk verifikasi kehadiran dan tindak lanjut kemitraan. Formulir kesan &amp; pesan (<code>/kesan-pesan</code>) hanya mengumpulkan penilaian bintang dan teks masukan secara anonim tanpa nama maupun kelas.
             </p>
             <h2 className="font-display font-semibold text-lg text-ink pt-2">
               2. Penyimpanan Lokal di Peramban

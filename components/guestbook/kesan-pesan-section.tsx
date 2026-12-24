@@ -3,11 +3,9 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, EyeOff, MessageSquareHeart, Send, ShieldCheck, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ATTENDANCE_ROLES } from "@/lib/validation";
 
 type PublicGuestbookItem = {
   id: string;
-  role: string;
   rating: number;
   message: string;
   createdAt: string;
@@ -22,9 +20,6 @@ function formatDateId(iso: string): string {
 }
 
 export function KesanPesanSection() {
-  const [fullName, setFullName] = useState("");
-  const [origin, setOrigin] = useState("");
-  const [role, setRole] = useState<(typeof ATTENDANCE_ROLES)[number]>(ATTENDANCE_ROLES[0]);
   const [rating, setRating] = useState(5);
   const [message, setMessage] = useState("");
   const [companyWebsite, setCompanyWebsite] = useState("");
@@ -54,18 +49,7 @@ export function KesanPesanSection() {
     e.preventDefault();
     if (isBusy || submitted) return;
 
-    const cleanName = fullName.trim();
-    const cleanOrigin = origin.trim();
     const cleanMsg = message.trim();
-
-    if (cleanName.length < 2) {
-      setError("Tulis nama lengkap (minimal 2 karakter).");
-      return;
-    }
-    if (cleanOrigin.length < 2) {
-      setError("Tulis kelas, asal sekolah, atau instansi (minimal 2 karakter).");
-      return;
-    }
     if (cleanMsg.length < 5) {
       setError("Tulis kesan & pesan minimal 5 karakter.");
       return;
@@ -79,9 +63,6 @@ export function KesanPesanSection() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fullName: cleanName,
-          origin: cleanOrigin,
-          role,
           rating,
           message: cleanMsg,
           companyWebsite,
@@ -106,8 +87,6 @@ export function KesanPesanSection() {
 
   function resetForm() {
     setSubmitted(false);
-    setFullName("");
-    setOrigin("");
     setMessage("");
     setRating(5);
     setError(null);
@@ -116,7 +95,6 @@ export function KesanPesanSection() {
 
   return (
     <div className="space-y-14">
-      {/* Grid Form & Info Privasi */}
       <div className="grid gap-8 lg:grid-cols-12 items-start">
         <aside className="lg:col-span-5 space-y-4">
           <div className="rounded-lg border border-line bg-white p-6 shadow-soft">
@@ -124,16 +102,13 @@ export function KesanPesanSection() {
               <EyeOff className="h-5 w-5" aria-hidden />
             </div>
             <h2 className="font-display text-lg font-semibold text-ink">
-              Privasi Nama Terjaga
+              100% Anonim Tanpa Nama &amp; Kelas
             </h2>
             <p className="mt-2 text-sm text-ink-muted leading-relaxed">
-              Kesan dan pesan yang kamu kirim langsung tersimpan khusus untuk catatan evaluasi panitia BUF #11.
+              Cukup pilih rating bintang dan tulis kesan atau saranmu. Kamu tidak perlu mengisi nama, kelas, maupun asal sekolah.
             </p>
             <p className="mt-3 text-sm text-ink-muted leading-relaxed">
-              Jika panitia memilih pesanmu sebagai kutipan pilihan untuk ditampilkan di halaman ini,{" "}
-              <span className="font-semibold text-ink">
-                nama dan asal sekolahmu otomatis disembunyikan (disamarkan sebagai anonim).
-              </span>
+              Semua masukan otomatis tersimpan ke catatan panitia BUF #11, dan pesan terpilih akan ditayangkan secara anonim di bawah.
             </p>
           </div>
         </aside>
@@ -148,7 +123,7 @@ export function KesanPesanSection() {
                 Kesan &amp; Pesan Tersimpan
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted leading-relaxed">
-                Terima kasih sudah berbagi cerita tentang BUF #11. Masukanmu sudah masuk ke catatan panitia—jika terpilih tayang, namamu tetap dirahasiakan secara anonim.
+                Terima kasih sudah berbagi penilaian dan masukan untuk BUF #11. Pesanmu tersimpan aman di panitia secara anonim.
               </p>
               <button
                 type="button"
@@ -166,10 +141,10 @@ export function KesanPesanSection() {
             >
               <div>
                 <h2 className="font-display text-xl font-semibold text-ink">
-                  Tulis Kesan &amp; Pesanmu
+                  Beri Bintang &amp; Kesan Pesan
                 </h2>
                 <p className="mt-1 text-sm text-ink-muted">
-                  Ceritakan pengalamanmu mengikuti pameran kampus, talkshow, atau stand di BUF #11.
+                  Langsung isi penilaian bintang dan pesanmu—cepat dan tanpa identitas.
                 </p>
               </div>
 
@@ -195,81 +170,33 @@ export function KesanPesanSection() {
                 </div>
               ) : null}
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="kp-name" className="block text-sm font-semibold text-ink mb-1.5">
-                    Nama lengkap <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="kp-name"
-                    type="text"
-                    maxLength={100}
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Hanya terlihat oleh panitia"
-                    className="h-11 w-full rounded-md border border-line/25 bg-cream/40 px-4 text-sm text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none focus-ring"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="kp-origin" className="block text-sm font-semibold text-ink mb-1.5">
-                    Kelas / sekolah / instansi <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="kp-origin"
-                    type="text"
-                    maxLength={140}
-                    value={origin}
-                    onChange={(e) => setOrigin(e.target.value)}
-                    placeholder="Contoh: XII-B / SMAN 1 Bantul"
-                    className="h-11 w-full rounded-md border border-line/25 bg-cream/40 px-4 text-sm text-ink placeholder:text-ink-faint focus:border-ink focus:outline-none focus-ring"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="kp-role" className="block text-sm font-semibold text-ink mb-1.5">
-                    Kategori
-                  </label>
-                  <select
-                    id="kp-role"
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as (typeof ATTENDANCE_ROLES)[number])}
-                    className="h-11 w-full rounded-md border border-line/25 bg-white px-3.5 text-sm font-medium text-ink focus:border-ink focus:outline-none focus-ring"
-                  >
-                    {ATTENDANCE_ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <span className="block text-sm font-semibold text-ink mb-1.5">
-                    Penilaian acara
+              <div>
+                <span className="block text-sm font-semibold text-ink mb-2">
+                  Penilaian acara
+                </span>
+                <div className="flex items-center gap-1.5" role="group" aria-label="Rating bintang 1 sampai 5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setRating(star)}
+                      aria-label={`${star} bintang`}
+                      aria-pressed={rating >= star}
+                      className="p-1.5 rounded-md hover:bg-cream transition-colors focus-ring"
+                    >
+                      <Star
+                        className={cn(
+                          "h-7 w-7 transition-colors",
+                          rating >= star
+                            ? "fill-amber-400 text-amber-500"
+                            : "text-line"
+                        )}
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-2 text-xs font-semibold text-ink-muted">
+                    ({rating}/5)
                   </span>
-                  <div className="flex items-center gap-1.5 h-11" role="group" aria-label="Rating bintang 1 sampai 5">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setRating(star)}
-                        aria-label={`${star} bintang`}
-                        aria-pressed={rating >= star}
-                        className="p-1.5 rounded-md hover:bg-cream transition-colors focus-ring"
-                      >
-                        <Star
-                          className={cn(
-                            "h-6 w-6 transition-colors",
-                            rating >= star
-                              ? "fill-amber-400 text-amber-500"
-                              : "text-line"
-                          )}
-                        />
-                      </button>
-                    ))}
-                  </div>
                 </div>
               </div>
 
@@ -298,12 +225,12 @@ export function KesanPesanSection() {
                 className="btn-primary w-full disabled:opacity-60 disabled:pointer-events-none"
               >
                 <Send className="h-4 w-4" aria-hidden />
-                <span>{isBusy ? "Mengirim…" : "Kirim Kesan & Pesan ke Panitia"}</span>
+                <span>{isBusy ? "Mengirim…" : "Kirim Kesan & Pesan"}</span>
               </button>
 
               <p className="flex items-center justify-center gap-1.5 text-xs text-ink-muted">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                <span>Identitas pengirim hanya dibuka untuk evaluasi internal panitia.</span>
+                <span>Terkirim secara anonim tanpa nama &amp; kelas.</span>
               </p>
             </form>
           )}
@@ -314,13 +241,13 @@ export function KesanPesanSection() {
       <div className="border-t border-line pt-12">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
           <div>
-            <span className="eyebrow mb-2">Kutipan Pilihan (Anonim)</span>
+            <span className="eyebrow mb-2">Kutipan Pilihan</span>
             <h2 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
-              Suara Peserta &amp; Pengunjung BUF #11
+              Suara Pengunjung BUF #11
             </h2>
           </div>
           <p className="text-xs text-ink-muted">
-            Ditampilkan oleh panitia · Nama pengirim disembunyikan
+            Dipilih panitia · 100% Anonim
           </p>
         </div>
 
@@ -335,7 +262,7 @@ export function KesanPesanSection() {
               Belum ada pesan pilihan yang ditayangkan
             </p>
             <p className="mt-1 text-sm text-ink-muted max-w-md mx-auto">
-              Pesan yang sudah dipilih panitia akan tampil di sini secara anonim tanpa menampilkan nama asli pengirim.
+              Pesan yang sudah dipilih panitia akan tampil secara anonim di sini.
             </p>
           </div>
         ) : (
@@ -365,9 +292,8 @@ export function KesanPesanSection() {
                   <p className="text-sm text-ink leading-relaxed">“{item.message}”</p>
                 </div>
 
-                <div className="mt-5 pt-3 border-t border-line/20 flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-ink">Pengirim Anonim</span>
-                  <span className="text-ink-muted truncate max-w-[60%] text-right">{item.role}</span>
+                <div className="mt-5 pt-3 border-t border-line/20 text-xs font-semibold text-ink-muted">
+                  Pengirim Anonim
                 </div>
               </article>
             ))}

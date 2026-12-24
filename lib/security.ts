@@ -149,8 +149,8 @@ export function buildAttendanceDedupeKey(
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }
 
-export function buildGuestbookDedupeKey(fullName: string, message: string): string {
-  const canonical = `${fullName.toLowerCase()}|${message.toLowerCase()}`;
+export function buildGuestbookDedupeKey(message: string): string {
+  const canonical = message.toLowerCase().trim();
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }
 

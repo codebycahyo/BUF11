@@ -26,14 +26,11 @@ export async function GET(req: NextRequest) {
       const rows = await withDb(
         async (sql) =>
           (await sql`
-            SELECT id, full_name, origin, role, rating, message, is_featured, created_at
+            SELECT id, rating, message, is_featured, created_at
             FROM buf_guestbook
             ORDER BY created_at DESC
           `) as Array<{
             id: string;
-            full_name: string;
-            origin: string;
-            role: string;
             rating: number;
             message: string;
             is_featured: boolean;
@@ -43,9 +40,6 @@ export async function GET(req: NextRequest) {
 
       const header = [
         "ID",
-        "Nama Lengkap",
-        "Asal Sekolah / Kelas / Instansi",
-        "Kategori",
         "Rating (1-5)",
         "Kesan & Pesan",
         "Status di Web Publik",
@@ -56,9 +50,6 @@ export async function GET(req: NextRequest) {
         ...rows.map((r) =>
           [
             r.id,
-            r.full_name,
-            r.origin,
-            r.role,
             r.rating,
             r.message,
             r.is_featured ? "Ditampilkan (Anonim)" : "Hanya Panitia",

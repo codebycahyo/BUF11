@@ -27,10 +27,10 @@ export async function GET(req: NextRequest) {
     const rows = await withDb(
       async (sql) =>
         (await sql`
-          SELECT id, full_name, origin, role, rating, message, is_featured, created_at
+          SELECT id, rating, message, is_featured, created_at
           FROM buf_guestbook
           WHERE
-            (${qRaw === ""} OR full_name ILIKE ${qPattern} OR origin ILIKE ${qPattern} OR message ILIKE ${qPattern})
+            (${qRaw === ""} OR message ILIKE ${qPattern})
             AND (
               ${statusFilter === "all"}
               OR (${statusFilter === "featured"} AND is_featured = TRUE)
@@ -40,9 +40,6 @@ export async function GET(req: NextRequest) {
           LIMIT 250
         `) as Array<{
           id: string;
-          full_name: string;
-          origin: string;
-          role: string;
           rating: number;
           message: string;
           is_featured: boolean;

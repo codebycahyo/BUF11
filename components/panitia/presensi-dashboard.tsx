@@ -49,9 +49,6 @@ type ProposalRow = {
 
 type GuestbookRow = {
   id: string;
-  full_name: string;
-  origin: string;
-  role: string;
   rating: number;
   message: string;
   is_featured: boolean;
@@ -682,7 +679,7 @@ export function PresensiDashboard() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari nama pengirim, asal, atau isi pesan…"
+                placeholder="Cari isi kesan & pesan…"
                 className="h-11 w-full rounded-md border border-line/30 bg-cream/30 pl-10 pr-4 text-sm text-ink focus:border-ink focus:outline-none"
               />
             </div>
@@ -702,14 +699,14 @@ export function PresensiDashboard() {
           </div>
 
           <p className="text-xs text-ink-muted">
-            Nama &amp; asal pengirim selalu terlihat di sini. Jika Anda klik <strong>Tampilkan (Anonim)</strong>, hanya isi pesan, rating, dan kategori yang tampil di halaman publik <code>/kesan-pesan</code> (nama tetap disembunyikan).
+            Semua masukan tersimpan anonim untuk panitia. Klik <strong>Tampilkan (Anonim)</strong> pada pesan yang bagus agar muncul di halaman publik <code>/kesan-pesan</code>.
           </p>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm border-collapse">
               <thead>
                 <tr className="border-b border-line text-xs uppercase text-ink-muted">
-                  <th className="py-3 pr-3">Pengirim (Internal)</th>
+                  <th className="py-3 pr-3">Waktu</th>
                   <th className="py-3 pr-3">Rating</th>
                   <th className="py-3 pr-3">Kesan &amp; Pesan</th>
                   <th className="py-3 text-right">Tampilkan ke Publik</th>
@@ -725,12 +722,8 @@ export function PresensiDashboard() {
                 ) : (
                   guestbookItems.map((row) => (
                     <tr key={row.id} className="align-top">
-                      <td className="py-3 pr-3">
-                        <div className="font-semibold text-ink">{row.full_name}</div>
-                        <div className="text-xs text-ink-muted">{row.origin}</div>
-                        <div className="text-[11px] text-ink-muted mt-0.5">
-                          {row.role} · {formatTime(row.created_at)}
-                        </div>
+                      <td className="py-3 pr-3 text-xs text-ink-muted whitespace-nowrap">
+                        {formatTime(row.created_at)}
                       </td>
                       <td className="py-3 pr-3 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1 font-semibold text-ink">
