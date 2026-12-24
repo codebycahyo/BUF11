@@ -305,6 +305,19 @@ export function PresensiDashboard() {
         setDataError(err.error || "Gagal menghapus data.");
         return;
       }
+      if (deleteTarget.kind === "guestbook") {
+        setGuestbookItems((prev) =>
+          prev.filter((item) => String(item.id) !== deleteTarget.keyValue)
+        );
+      } else if (deleteTarget.kind === "proposal") {
+        setProposals((prev) =>
+          prev.filter((item) => String(item.id) !== deleteTarget.keyValue)
+        );
+      } else {
+        setAttendances((prev) =>
+          prev.filter((item) => item.pass_code !== deleteTarget.keyValue)
+        );
+      }
       setDeleteTarget(null);
       await fetchDashboard();
     } catch {

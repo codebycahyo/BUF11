@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   const rate = await checkRateLimit({
     scope: "panitia_auth",
     identifier: ip,
-    limit: 6,
+    limit: 25,
     windowSeconds: 900,
   });
 
