@@ -26,7 +26,7 @@ const paths = [
     links: [
       { label: "Paket sponsor", href: "/sponsors" },
       { label: "Ketentuan", href: "/sponsors#ketentuan" },
-      { label: "Koordinator sponsorship", href: site.contacts.anita.waUrl, external: true },
+      { label: "Narahubung sponsorship (Elvanviro)", href: site.contacts.sponsorship.waUrl, external: true },
     ],
   },
 ];

@@ -30,6 +30,6 @@ export const faqs: FaqItem[] = [
   {
     num: "06",
     q: "Bagaimana perusahaan atau instansi menjadi sponsor BUF #11?",
-    a: "Sponsor dapat bekerja sama melalui bentuk Barter, Dana, atau Donatur dengan 5 pilihan paket (Diamond, Platinum, Gold, Silver, dan Bronze). Hubungi Koordinator Sponsorship (Anita) di +62 895-6343-39337.",
+    a: "Sponsor dapat bekerja sama melalui bentuk Barter, Dana, atau Donatur dengan 5 pilihan paket (Diamond, Platinum, Gold, Silver, dan Bronze). Hubungi Narahubung Sponsorship (Elvanviro) di +62 881-6535-479.",
   },
 ];

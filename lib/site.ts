@@ -24,17 +24,17 @@ export const site = {
   contacts: {
     elvanviro: {
       name: "Elvanviro",
-      role: "Narahubung Umum Panitia",
+      role: "Narahubung Resmi Panitia (Umum & Sponsorship)",
       phone: "+62 881-6535-479",
       waUrl:
-        "https://wa.me/628816535479?text=Halo%20Panitia%20BUF%20%2311%2C%20saya%20ingin%20bertanya%20mengenai%20acara%20BUF%20%2311.",
+        "https://wa.me/628816535479?text=Halo%20Elvan%2C%20saya%20ingin%20bertanya%20mengenai%20acara%20BUF%20%2311.",
     },
-    anita: {
-      name: "Anita Rachma M.",
-      role: "Koordinator Sponsorship",
-      phone: "+62 895-6343-39337",
+    sponsorship: {
+      name: "Elvanviro",
+      role: "Narahubung Sponsorship BUF #11",
+      phone: "+62 881-6535-479",
       waUrl:
-        "https://wa.me/62895634339337?text=Halo%20Anita%2C%20saya%20tertarik%20menjadi%20sponsor%20untuk%20Bamsayota%20University%20Fair%20%2311.",
+        "https://wa.me/628816535479?text=Halo%20Elvan%2C%20saya%20tertarik%20menjadi%20sponsor%20untuk%20Bamsayota%20University%20Fair%20%2311.",
     },
   },
 } as const;
@@ -88,8 +88,8 @@ export const navDropdowns = [
     highlight: {
       badge: "Kemitraan",
       title: "Jadi bagian BUF #11",
-      ctaLabel: "Hubungi koordinator",
-      href: "https://wa.me/62895634339337?text=Halo%20Anita%2C%20saya%20tertarik%20menjadi%20sponsor%20untuk%20Bamsayota%20University%20Fair%20%2311.",
+      ctaLabel: "Hubungi Elvanviro",
+      href: "https://wa.me/628816535479?text=Halo%20Elvan%2C%20saya%20tertarik%20menjadi%20sponsor%20untuk%20Bamsayota%20University%20Fair%20%2311.",
       external: true,
     },
   },

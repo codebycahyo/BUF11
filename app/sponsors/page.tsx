@@ -46,13 +46,13 @@ export default function SponsorsPage() {
             Lihat Paket Sponsor →
           </a>
           <a
-            href={site.contacts.anita.waUrl}
+            href={site.contacts.sponsorship.waUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-white hover:bg-cream  text-ink font-semibold text-sm  shadow-soft"
           >
             <Phone className="h-4 w-4" />
-            <span>WhatsApp {site.contacts.anita.name}</span>
+            <span>WhatsApp {site.contacts.sponsorship.name}</span>
           </a>
         </div>
       </PageHero>
@@ -110,12 +110,12 @@ export default function SponsorsPage() {
               </div>
 
               <a
-                href={site.contacts.anita.waUrl}
+                href={site.contacts.sponsorship.waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="min-h-[48px] px-5 py-3 rounded-md bg-white hover:bg-cream  text-ink  font-semibold text-sm text-center inline-flex items-center justify-center"
               >
-                Hubungi Koordinator Sponsorship ({site.contacts.anita.phone}) →
+                Hubungi Narahubung Sponsorship ({site.contacts.sponsorship.name} · {site.contacts.sponsorship.phone}) →
               </a>
             </div>
           </div>
@@ -147,7 +147,7 @@ export default function SponsorsPage() {
                   Logo sponsor resmi akan dikelompokkan per paket dari Diamond hingga Bronze dengan ukuran mengikuti hierarki paket setelah konfirmasi kerja sama.
                 </p>
                 <a
-                  href={site.contacts.anita.waUrl}
+                  href={site.contacts.sponsorship.waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[48px] inline-flex items-center justify-center px-6 py-3 rounded-md bg-ink hover:bg-ink-soft text-white font-semibold text-sm"

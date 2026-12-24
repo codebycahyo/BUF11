@@ -93,7 +93,7 @@ export function StrategicTiers() {
                 </div>
 
                 <a
-                  href={`${site.contacts.anita.waUrl}%20(Paket%20${t.tier})`}
+                  href={`${site.contacts.sponsorship.waUrl}%20(Paket%20${t.tier})`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`min-h-[44px] w-full inline-flex items-center justify-center rounded-md font-semibold text-xs py-3 transition-colors ${

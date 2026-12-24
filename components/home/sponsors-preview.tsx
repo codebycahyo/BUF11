@@ -28,12 +28,12 @@ export function SponsorsPreview() {
                   Jadi Sponsor →
                 </Link>
                 <a
-                  href={site.contacts.anita.waUrl}
+                  href={site.contacts.sponsorship.waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[48px] px-6 py-3 rounded-md bg-ink hover:bg-ink-soft text-white font-semibold text-sm inline-flex items-center justify-center"
                 >
-                  WhatsApp {site.contacts.anita.name} ↗
+                  WhatsApp {site.contacts.sponsorship.name} ↗
                 </a>
               </div>
             </div>

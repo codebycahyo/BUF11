@@ -165,12 +165,12 @@ export function ProposalDownloadCard() {
                   <span>Unduh {result.filename}</span>
                 </a>
                 <a
-                  href={site.contacts.anita.waUrl}
+                  href={site.contacts.sponsorship.waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="min-h-[46px] px-5 py-2.5 rounded-md border border-line bg-white hover:bg-cream text-ink font-semibold text-sm inline-flex items-center justify-center gap-1.5"
                 >
-                  <span>Diskusi dengan {site.contacts.anita.name}</span>
+                  <span>Diskusi dengan {site.contacts.sponsorship.name}</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden />
                 </a>
               </div>
