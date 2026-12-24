@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { getUniversity } from "@/data/universities";
 import { DatabaseNotConfiguredError, isDatabaseConfigured, withDb } from "@/lib/db";
+import { syncToGoogleSheets } from "@/lib/google-sheets";
 import { checkRateLimit, getClientIp, verifyLiveBoothToken } from "@/lib/security";
 import {
   BOOTH_TARGET,
@@ -170,6 +171,10 @@ export async function POST(req: NextRequest) {
       name: r.campus_name,
       createdAt: r.created_at,
     }));
+
+    if (inserted.length > 0) {
+      after(() => syncToGoogleSheets({ reason: "scan_booth" }).catch(() => {}));
+    }
 
     return NextResponse.json(
       {

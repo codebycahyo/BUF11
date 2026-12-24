@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { universities } from "@/data/universities";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
+import { generateMultiSheetWorkbook } from "@/lib/excel-export";
+import { fetchFullReportDataset } from "@/lib/report-data";
 import {
   PANITIA_COOKIE_NAME,
   escapeCsvCell,
@@ -23,6 +25,21 @@ export async function GET(req: NextRequest) {
   const exportType = req.nextUrl.searchParams.get("type") || "presensi";
 
   try {
+    if (exportType === "xlsx") {
+      const dataset = await fetchFullReportDataset();
+      const buffer = await generateMultiSheetWorkbook(dataset);
+      return new NextResponse(new Uint8Array(buffer), {
+        status: 200,
+        headers: {
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": `attachment; filename="laporan-lengkap-buf11.xlsx"`,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+
     if (exportType === "booth-ranking") {
       const rows = (await withDb((sql) =>
         sql`

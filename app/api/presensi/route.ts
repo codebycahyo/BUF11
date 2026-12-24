@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { DatabaseNotConfiguredError, isDatabaseConfigured, withDb } from "@/lib/db";
+import { syncToGoogleSheets } from "@/lib/google-sheets";
 import {
   buildAttendanceDedupeKey,
   checkRateLimit,
@@ -155,6 +156,7 @@ export async function POST(req: NextRequest) {
         }
 
         const record = inserted[0];
+        after(() => syncToGoogleSheets({ reason: "presensi_baru" }).catch(() => {}));
         return NextResponse.json(
           {
             passCode: record.pass_code,

@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { DatabaseNotConfiguredError, isDatabaseConfigured, withDb } from "@/lib/db";
+import { syncToGoogleSheets } from "@/lib/google-sheets";
 import {
   checkRateLimit,
   getClientIp,
@@ -85,6 +86,8 @@ export async function POST(req: NextRequest) {
     const token = signProposalToken(data.proposalType);
     const meta =
       PROPOSAL_TYPES.find((p) => p.id === data.proposalType) ?? PROPOSAL_TYPES[0];
+
+    after(() => syncToGoogleSheets({ reason: "proposal_baru" }).catch(() => {}));
 
     return NextResponse.json(
       {

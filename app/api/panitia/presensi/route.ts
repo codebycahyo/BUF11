@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
+import { syncToGoogleSheets } from "@/lib/google-sheets";
 import { PANITIA_COOKIE_NAME, verifyPanitiaSessionToken } from "@/lib/security";
 import { BOOTH_TARGET, panitiaCheckInSchema, panitiaDeleteRecordSchema, sanitizePlainText } from "@/lib/validation";
 
@@ -178,6 +179,7 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
+    after(() => syncToGoogleSheets({ reason: "checkin_panitia" }).catch(() => {}));
     return NextResponse.json({ record: updated[0] });
   } catch {
     return NextResponse.json(
@@ -246,6 +248,7 @@ export async function DELETE(req: NextRequest) {
         { status: 404 }
       );
     }
+    after(() => syncToGoogleSheets({ reason: "hapus_presensi" }).catch(() => {}));
     return NextResponse.json({ deletedPassCode: deleted[0].pass_code });
   } catch {
     return NextResponse.json(

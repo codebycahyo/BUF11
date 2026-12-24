@@ -13,6 +13,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "embla-carousel-react": "^8.5.2",
+    "exceljs": "^4.4.0",
     "framer-motion": "^11.18.2",
     "lenis": "^1.1.18",
     "lucide-react": "^0.469.0",

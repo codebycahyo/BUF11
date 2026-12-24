@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  Activity,
   CheckCircle2,
   Download,
+  FileSpreadsheet,
   Lock,
   LogOut,
   Printer,
@@ -158,6 +161,14 @@ export function PresensiDashboard() {
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [deleting, setDeleting] = useState(false);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
+  const [sheetsPanelOpen, setSheetsPanelOpen] = useState(false);
+  const [sheetsInfo, setSheetsInfo] = useState<{
+    configured: boolean;
+    webhookUrlMasked: string | null;
+    appsScriptCode: string;
+  } | null>(null);
+  const [syncingSheets, setSyncingSheets] = useState(false);
+  const [sheetsStatus, setSheetsStatus] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const fetchDashboard = useCallback(async () => {
     setLoadingData(true);
@@ -176,10 +187,11 @@ export function PresensiDashboard() {
       if (search.trim()) boothParams.set("q", search.trim());
       if (onlyCompletedBooths) boothParams.set("completed", "true");
 
-      const [res, gbRes, boothRes] = await Promise.all([
+      const [res, gbRes, boothRes, sheetsRes] = await Promise.all([
         fetch(`/api/panitia/presensi?${params.toString()}`, { cache: "no-store" }),
         fetch(`/api/panitia/kesan-pesan?${gbParams.toString()}`, { cache: "no-store" }),
         fetch(`/api/panitia/booth?${boothParams.toString()}`, { cache: "no-store" }),
+        fetch("/api/panitia/sheets-sync", { cache: "no-store" }),
       ]);
 
       if (res.status === 401 || gbRes.status === 401 || boothRes.status === 401) {
@@ -214,6 +226,20 @@ export function PresensiDashboard() {
         if (Array.isArray(boothPayload.booths)) setBooths(boothPayload.booths);
         if (Array.isArray(boothPayload.participants)) {
           setBoothParticipants(boothPayload.participants);
+        }
+      }
+      if (sheetsRes.ok) {
+        const sPayload = (await sheetsRes.json()) as {
+          configured?: boolean;
+          webhookUrlMasked?: string | null;
+          appsScriptCode?: string;
+        };
+        if (typeof sPayload.configured === "boolean") {
+          setSheetsInfo({
+            configured: sPayload.configured,
+            webhookUrlMasked: sPayload.webhookUrlMasked ?? null,
+            appsScriptCode: sPayload.appsScriptCode ?? "",
+          });
         }
       }
     } catch {
@@ -388,6 +414,36 @@ export function PresensiDashboard() {
     }
   }
 
+  async function handleSyncGoogleSheets() {
+    if (syncingSheets) return;
+    setSyncingSheets(true);
+    setSheetsStatus(null);
+    try {
+      const res = await fetch("/api/panitia/sheets-sync", { method: "POST" });
+      const data = (await res.json()) as {
+        synced?: boolean;
+        updatedSheets?: number;
+        generatedAtWib?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.synced) {
+        setSheetsStatus({
+          ok: false,
+          msg: data.error || "Gagal menyinkronkan ke Google Sheets.",
+        });
+        return;
+      }
+      setSheetsStatus({
+        ok: true,
+        msg: `Berhasil menyinkronkan ${data.updatedSheets ?? 11} sheet ke Google Sheets (${data.generatedAtWib ?? "baru saja"} WIB).`,
+      });
+    } catch {
+      setSheetsStatus({ ok: false, msg: "Koneksi terganggu saat menghubungi server." });
+    } finally {
+      setSyncingSheets(false);
+    }
+  }
+
   if (checkingAuth) {
     return (
       <div className="rounded-lg border border-line bg-white p-10 text-center text-sm text-ink-muted shadow-soft">
@@ -468,6 +524,33 @@ export function PresensiDashboard() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/panitia/laporan"
+            className="min-h-[40px] px-3.5 py-2 rounded-md bg-ink hover:bg-ink-soft text-xs font-semibold text-white inline-flex items-center gap-1.5"
+          >
+            <Activity className="h-3.5 w-3.5" />
+            <span>Laporan Realtime</span>
+          </Link>
+          <a
+            href="/api/panitia/export?type=xlsx"
+            className="min-h-[40px] px-3.5 py-2 rounded-md border border-line bg-white hover:bg-cream text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            <span>Excel (.xlsx)</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => setSheetsPanelOpen((v) => !v)}
+            className={cn(
+              "min-h-[40px] px-3.5 py-2 rounded-md border text-xs font-semibold inline-flex items-center gap-1.5",
+              sheetsInfo?.configured
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                : "border-line bg-cream text-ink hover:bg-white"
+            )}
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            <span>{sheetsInfo?.configured ? "Google Sheets (Aktif)" : "Setup Google Sheets"}</span>
+          </button>
           <button
             type="button"
             onClick={fetchDashboard}
@@ -487,6 +570,77 @@ export function PresensiDashboard() {
           </button>
         </div>
       </div>
+
+      {/* Panel Google Sheets Auto-Sync */}
+      {sheetsPanelOpen ? (
+        <div className="rounded-lg border border-line bg-white p-5 sm:p-6 shadow-soft space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="font-display text-base font-semibold text-ink flex items-center gap-2">
+                <FileSpreadsheet className="h-4 w-4" />
+                <span>Sinkronisasi Otomatis Google Sheets (11 Tab Kategori &amp; Laporan)</span>
+              </h3>
+              <p className="text-xs text-ink-muted mt-1 max-w-2xl">
+                {sheetsInfo?.configured
+                  ? `Terhubung ke webhook ${sheetsInfo.webhookUrlMasked}. Setiap presensi, scan booth, proposal, kesan pesan, dan penghapusan otomatis tersinkronisasi (cooldown 15 detik anti-limit Google).`
+                  : "Setiap data langsung dipisah menjadi 11 sheet: Laporan Realtime, Semua Presensi, Siswa Kelas XII, Siswa Kelas X-XI, Tamu Eksternal, Perwakilan Kampus, Calon Sponsor, Rekap 30 Booth, Stempel Peserta, Unduh Proposal, dan Kesan & Pesan."}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {sheetsInfo?.configured ? (
+                <button
+                  type="button"
+                  onClick={handleSyncGoogleSheets}
+                  disabled={syncingSheets}
+                  className="min-h-[40px] px-4 py-2 rounded-md bg-ink hover:bg-ink-soft text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <RefreshCw className={cn("h-3.5 w-3.5", syncingSheets && "animate-spin")} />
+                  <span>{syncingSheets ? "Menyinkronkan…" : "Sinkronkan Sekarang"}</span>
+                </button>
+              ) : null}
+              {sheetsInfo?.appsScriptCode ? (
+                <button
+                  type="button"
+                  onClick={() => copyUrl(sheetsInfo.appsScriptCode)}
+                  className="min-h-[40px] px-4 py-2 rounded-md border border-line bg-cream hover:bg-white text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+                >
+                  {copiedLink === sheetsInfo.appsScriptCode ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Script Apps Script Disalin!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Salin Script Google Apps Script (.gs)</span>
+                    </>
+                  )}
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          {sheetsStatus ? (
+            <div
+              className={cn(
+                "rounded-md border px-3.5 py-2.5 text-xs font-semibold",
+                sheetsStatus.ok
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-red-200 bg-red-50 text-red-800"
+              )}
+            >
+              {sheetsStatus.msg}
+            </div>
+          ) : null}
+
+          <ol className="list-decimal list-inside space-y-1 text-xs text-ink-muted bg-cream/40 rounded-md p-3.5 border border-line/15">
+            <li>Buka Google Sheet baru panitia → menu <strong>Ekstensi → Apps Script</strong>.</li>
+            <li>Klik tombol <strong>Salin Script Google Apps Script</strong> di atas, tempelkan, lalu simpan.</li>
+            <li>Klik <strong>Terapkan (Deploy) → Deployment baru → Aplikasi Web</strong> (Akses: <em>Siapa saja / Anyone</em>).</li>
+            <li>Salin URL Web App (<code className="font-mono">https://script.google.com/.../exec</code>) ke Environment Variable Vercel bernama <code className="font-mono">GSHEET_WEBHOOK_URL</code> lalu redeploy.</li>
+          </ol>
+        </div>
+      ) : null}
 
       {/* Ringkasan Statistik */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">

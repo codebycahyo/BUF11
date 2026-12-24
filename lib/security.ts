@@ -378,10 +378,14 @@ export async function checkRateLimit(opts: {
 }
 
 /**
- * Mencegah CSV Formula Injection saat file dibuka di Excel / Google Sheets.
+ * Mencegah CSV / Spreadsheet Formula Injection saat file dibuka di Excel / Google Sheets.
  */
-export function escapeCsvCell(raw: unknown): string {
+export function sanitizeSpreadsheetText(raw: unknown): string {
   const str = String(raw ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ");
-  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+}
+
+export function escapeCsvCell(raw: unknown): string {
+  const safe = sanitizeSpreadsheetText(raw);
   return `"${safe.replace(/"/g, '""')}"`;
 }

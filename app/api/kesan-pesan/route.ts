@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { DatabaseNotConfiguredError, isDatabaseConfigured, withDb } from "@/lib/db";
+import { syncToGoogleSheets } from "@/lib/google-sheets";
 import {
   buildGuestbookDedupeKey,
   checkRateLimit,
@@ -142,6 +143,8 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
+
+    after(() => syncToGoogleSheets({ reason: "kesan_pesan_baru" }).catch(() => {}));
 
     return NextResponse.json(
       {
