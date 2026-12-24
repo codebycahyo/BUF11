@@ -131,6 +131,29 @@ export function verifyProposalToken(token: string | null): ProposalTypeId | null
   }
 }
 
+function getBoothSecret(): string {
+  const base =
+    process.env.PROPOSAL_SIGNING_SECRET?.trim() ||
+    process.env.PANITIA_SESSION_SECRET?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    "buf11-booth-fallback-secret";
+  return createHash("sha256").update(`buf11-booth-key:${base}`).digest("hex");
+}
+
+export function signBoothToken(slug: string): string {
+  return createHmac("sha256", getBoothSecret())
+    .update(`booth:${slug.toLowerCase()}`)
+    .digest("hex")
+    .slice(0, 12);
+}
+
+export function verifyBoothToken(slug: string, candidate: string): boolean {
+  if (!/^[a-f0-9]{12}$/i.test(candidate)) return false;
+  const expected = Buffer.from(signBoothToken(slug), "utf8");
+  const actual = Buffer.from(candidate.toLowerCase(), "utf8");
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
 export function generatePassCode(): string {
   const bytes = randomBytes(6);
   let code = "BUF11-";

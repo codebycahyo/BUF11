@@ -109,12 +109,34 @@ export const proposalLeadSchema = z.object({
   formOpenedAt: z.number().finite().optional(),
 });
 
+export const BOOTH_TARGET = 5;
+
+export const PASS_CODE_REGEX = /^BUF11-[A-Z0-9]{6}$/;
+
 export const panitiaCheckInSchema = z.object({
   passCode: z
     .string()
     .transform((v) => sanitizePlainText(v).toUpperCase())
-    .refine((v) => /^BUF11-[A-Z0-9]{6}$/.test(v), "Format kode hadir tidak valid."),
+    .refine((v) => PASS_CODE_REGEX.test(v), "Format kode hadir tidak valid."),
   checkedIn: z.boolean(),
+});
+
+export const boothVisitSchema = z.object({
+  passCode: z
+    .string()
+    .transform((v) => sanitizePlainText(v).toUpperCase())
+    .refine(
+      (v) => PASS_CODE_REGEX.test(v),
+      "Format kode hadir harus seperti BUF11-XXXXXX."
+    ),
+  slug: z
+    .string()
+    .transform((v) => sanitizePlainText(v).toLowerCase())
+    .refine((v) => /^[a-z0-9-]{2,80}$/.test(v), "Slug kampus tidak valid."),
+  token: z
+    .string()
+    .transform((v) => sanitizePlainText(v).toLowerCase())
+    .refine((v) => /^[a-f0-9]{12}$/.test(v), "Token QR booth tidak valid."),
 });
 
 export const guestbookSchema = z.object({

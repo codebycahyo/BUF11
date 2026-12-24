@@ -64,3 +64,18 @@ CREATE TABLE IF NOT EXISTS buf_guestbook (
 
 CREATE INDEX IF NOT EXISTS idx_buf_guestbook_featured
   ON buf_guestbook (is_featured, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS buf_booth_visits (
+  id BIGSERIAL PRIMARY KEY,
+  pass_code VARCHAR(16) NOT NULL,
+  campus_slug VARCHAR(80) NOT NULL,
+  campus_name VARCHAR(160) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (pass_code, campus_slug)
+);
+
+CREATE INDEX IF NOT EXISTS idx_buf_booth_visits_slug
+  ON buf_booth_visits (campus_slug);
+
+CREATE INDEX IF NOT EXISTS idx_buf_booth_visits_pass
+  ON buf_booth_visits (pass_code);

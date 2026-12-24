@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, MapPin, CalendarDays } from "lucide-react";
 import { universities, getUniversity } from "@/data/universities";
 import { site } from "@/lib/site";
+import { BoothCheckinCard } from "@/components/directory/booth-checkin-card";
 
 export function generateStaticParams() {
   return universities.map((u) => ({ slug: u.slug }));
@@ -42,6 +44,10 @@ export default async function UniversityPage({
           <ArrowLeft className="h-4 w-4" />
           <span>Kembali ke Daftar 30 Institusi</span>
         </Link>
+
+        <Suspense fallback={null}>
+          <BoothCheckinCard slug={uni.slug} campusName={uni.name} />
+        </Suspense>
 
         <div className="bg-white rounded-lg  p-7 sm:p-10 shadow-soft">
           <div className="flex flex-wrap items-center gap-3 mb-4">

@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
 import { PANITIA_COOKIE_NAME, verifyPanitiaSessionToken } from "@/lib/security";
-import {
-  panitiaCheckInSchema,
-  panitiaDeleteRecordSchema,
-  sanitizePlainText,
-} from "@/lib/validation";
+import { BOOTH_TARGET, panitiaCheckInSchema, panitiaDeleteRecordSchema, sanitizePlainText } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +36,9 @@ export async function GET(req: NextRequest) {
             (SELECT COUNT(*)::INTEGER FROM buf_attendances WHERE role = 'Peserta Eksternal (Hari ke-2)') AS external_count,
             (SELECT COUNT(*)::INTEGER FROM buf_proposal_leads) AS proposal_count,
             (SELECT COUNT(*)::INTEGER FROM buf_guestbook) AS guestbook_count,
-            (SELECT COUNT(*)::INTEGER FROM buf_guestbook WHERE is_featured = TRUE) AS guestbook_featured_count
+            (SELECT COUNT(*)::INTEGER FROM buf_guestbook WHERE is_featured = TRUE) AS guestbook_featured_count,
+            (SELECT COUNT(*)::INTEGER FROM buf_booth_visits) AS booth_visits_count,
+            (SELECT COUNT(*)::INTEGER FROM (SELECT pass_code FROM buf_booth_visits GROUP BY pass_code HAVING COUNT(*) >= ${BOOTH_TARGET}) sub) AS booth_completed_count
         `,
         sql`
           SELECT id, pass_code, full_name, origin, role, visit_day, phone, interest, checked_in, checked_in_at, created_at
@@ -72,6 +70,8 @@ export async function GET(req: NextRequest) {
       proposal_count: number;
       guestbook_count: number;
       guestbook_featured_count: number;
+      booth_visits_count: number;
+      booth_completed_count: number;
     }>;
     const attendanceRows = rawAttendanceRows as Array<{
       id: string;
@@ -105,6 +105,8 @@ export async function GET(req: NextRequest) {
       proposal_count: 0,
       guestbook_count: 0,
       guestbook_featured_count: 0,
+      booth_visits_count: 0,
+      booth_completed_count: 0,
     };
 
     return NextResponse.json(
@@ -226,14 +228,14 @@ export async function DELETE(req: NextRequest) {
     }
 
     const { passCode } = parsed.data;
-    const deleted = await withDb(
-      async (sql) =>
-        (await sql`
-          DELETE FROM buf_attendances
-          WHERE pass_code = ${passCode}
-          RETURNING pass_code
-        `) as Array<{ pass_code: string }>
-    );
+    const deleted = await withDb(async (sql) => {
+      await sql`DELETE FROM buf_booth_visits WHERE pass_code = ${passCode}`;
+      return (await sql`
+        DELETE FROM buf_attendances
+        WHERE pass_code = ${passCode}
+        RETURNING pass_code
+      `) as Array<{ pass_code: string }>;
+    });
     if (deleted.length === 0) {
       return NextResponse.json(
         { error: `Kode hadir ${passCode} tidak ditemukan.` },

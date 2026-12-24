@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, ArrowRight, Copy, Check, ShieldCheck, Ticket } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, ArrowRight, Copy, Check, ShieldCheck, Ticket, Stamp } from "lucide-react";
 import { site } from "@/lib/site";
 import {
   buildPanitiaMessage,
@@ -9,7 +10,19 @@ import {
   panitiaWaUrl,
 } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
-import { ATTENDANCE_ROLES, VISIT_DAYS, visitDayLabel, type VisitDayId } from "@/lib/validation";
+import {
+  ATTENDANCE_ROLES,
+  BOOTH_TARGET,
+  VISIT_DAYS,
+  visitDayLabel,
+  type VisitDayId,
+} from "@/lib/validation";
+import {
+  clearActivePass,
+  readActivePass,
+  saveActivePass,
+  type ActivePass,
+} from "@/lib/pass-storage";
 import { LocalQrCode } from "@/components/common/local-qr";
 
 type FieldErrors = {
@@ -18,13 +31,13 @@ type FieldErrors = {
   phone?: string;
 };
 
-type SubmittedPass = {
-  passCode: string;
-  fullName: string;
-  origin: string;
-  role: string;
-  visitDay: string;
-  createdAt: string;
+type SubmittedPass = ActivePass;
+
+type BoothProgress = {
+  target: number;
+  visitedCount: number;
+  completed: boolean;
+  visits: Array<{ slug: string; name: string; createdAt: string }>;
 };
 
 type CopyKind = "pass" | "message" | "phone" | null;
@@ -40,6 +53,7 @@ export function RegisterForm() {
   const [formOpenedAt, setFormOpenedAt] = useState<number>(() => Date.now());
 
   const [submittedPass, setSubmittedPass] = useState<SubmittedPass | null>(null);
+  const [boothProgress, setBoothProgress] = useState<BoothProgress | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -48,6 +62,10 @@ export function RegisterForm() {
 
   useEffect(() => {
     setFormOpenedAt(Date.now());
+    const saved = readActivePass();
+    if (saved) {
+      setSubmittedPass(saved);
+    }
     fetch("/api/presensi")
       .then((r) => r.json())
       .then((data: { configured?: boolean; totalRegistered?: number }) => {
@@ -57,6 +75,39 @@ export function RegisterForm() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    const code = submittedPass?.passCode;
+    if (!code) {
+      setBoothProgress(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/booth?passCode=${encodeURIComponent(code)}`, { cache: "no-store" })
+      .then(async (r) => {
+        if (!r.ok) return null;
+        return (await r.json()) as BoothProgress & { exists?: boolean };
+      })
+      .then((data) => {
+        if (cancelled || !data) return;
+        if (data.exists === false) {
+          clearActivePass();
+          setSubmittedPass(null);
+          setBoothProgress(null);
+          return;
+        }
+        setBoothProgress({
+          target: typeof data.target === "number" ? data.target : BOOTH_TARGET,
+          visitedCount: typeof data.visitedCount === "number" ? data.visitedCount : 0,
+          completed: Boolean(data.completed),
+          visits: Array.isArray(data.visits) ? data.visits : [],
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [submittedPass?.passCode]);
 
   const waMessage = buildPanitiaMessage({
     name: submittedPass?.fullName || fullName,
@@ -127,14 +178,16 @@ export function RegisterForm() {
         return;
       }
 
-      setSubmittedPass({
+      const nextPass: SubmittedPass = {
         passCode: payload.passCode || "BUF11-OK",
         fullName: payload.fullName || trimmedName,
         origin: payload.origin || trimmedOrigin,
         role: payload.role || role,
         visitDay: payload.visitDay || visitDay,
         createdAt: payload.createdAt || new Date().toISOString(),
-      });
+      };
+      saveActivePass(nextPass);
+      setSubmittedPass(nextPass);
       setLiveTotal((prev) => (typeof prev === "number" ? prev + 1 : null));
     } catch {
       setServerError("Koneksi gagal. Periksa jaringan internet lalu coba lagi.");
@@ -144,7 +197,9 @@ export function RegisterForm() {
   }
 
   function resetForAnother() {
+    clearActivePass();
     setSubmittedPass(null);
+    setBoothProgress(null);
     setFullName("");
     setOrigin("");
     setPhone("");
@@ -217,6 +272,65 @@ export function RegisterForm() {
             </div>
           </dl>
         </div>
+
+        {/* Progres Stempel Booth */}
+        {(() => {
+          const target = boothProgress?.target ?? BOOTH_TARGET;
+          const count = boothProgress?.visitedCount ?? 0;
+          const pct = Math.min(100, Math.round((count / Math.max(1, target)) * 100));
+          const completed = boothProgress?.completed ?? false;
+          return (
+            <div className="mt-5 rounded-lg border border-line/30 bg-cream/35 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <Stamp className="h-4 w-4 text-ink" aria-hidden />
+                  <span>Stempel Kunjungan Booth Kampus</span>
+                </div>
+                <span
+                  className={cn(
+                    "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold",
+                    completed
+                      ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                      : "bg-white text-ink border border-line/30"
+                  )}
+                >
+                  {count} / {target} Booth{completed ? " · Target Tercapai!" : ""}
+                </span>
+              </div>
+
+              <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white border border-line/20">
+                <div
+                  className={cn(
+                    "h-full transition-all duration-300",
+                    completed ? "bg-emerald-600" : "bg-ink"
+                  )}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+
+              <p className="mt-2.5 text-xs text-ink-muted">
+                {completed
+                  ? "Selamat! Kamu sudah mengumpulkan minimal 5 stempel booth kampus. Tunjukkan E-Pass ini ke meja panitia untuk verifikasi doorprize/stempel."
+                  : `Scan QR di meja booth ${target - count} kampus lagi dengan HP ini — kunjungan langsung tercatat otomatis tanpa mengisi ulang presensi.`}
+              </p>
+
+              {boothProgress && boothProgress.visits.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {boothProgress.visits.map((v) => (
+                    <Link
+                      key={v.slug}
+                      href={`/directory/${v.slug}`}
+                      className="inline-flex items-center gap-1 rounded-md border border-line/25 bg-white px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-ink/40"
+                    >
+                      <CheckCircle2 className="h-3 w-3 text-emerald-600" aria-hidden />
+                      <span>{v.name}</span>
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          );
+        })()}
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
           <a

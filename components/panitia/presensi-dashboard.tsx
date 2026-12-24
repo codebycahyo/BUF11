@@ -18,6 +18,7 @@ import {
   EyeOff,
   Star,
   Trash2,
+  Stamp,
 } from "lucide-react";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,26 @@ type GuestbookRow = {
   created_at: string;
 };
 
+type BoothRow = {
+  id: number;
+  slug: string;
+  name: string;
+  category: string;
+  monogram: string;
+  visits: number;
+  qrUrl: string;
+};
+
+type BoothParticipantRow = {
+  pass_code: string;
+  full_name: string;
+  origin: string;
+  role: string;
+  booth_count: number;
+  last_visit_at: string | null;
+  completed: boolean;
+};
+
 type Stats = {
   total_registered: number;
   total_checked_in: number;
@@ -65,6 +86,8 @@ type Stats = {
   proposal_count: number;
   guestbook_count: number;
   guestbook_featured_count: number;
+  booth_visits_count: number;
+  booth_completed_count: number;
 };
 
 type DeleteTarget = {
@@ -98,11 +121,12 @@ export function PresensiDashboard() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
 
-  const [tab, setTab] = useState<"presensi" | "proposal" | "kesan-pesan" | "qr">("presensi");
+  const [tab, setTab] = useState<"presensi" | "booth" | "proposal" | "kesan-pesan" | "qr">("presensi");
   const [search, setSearch] = useState("");
   const [dayFilter, setDayFilter] = useState("all");
   const [roleFilter, setRoleFilter] = useState("all");
   const [guestbookStatusFilter, setGuestbookStatusFilter] = useState<"all" | "featured" | "hidden">("all");
+  const [onlyCompletedBooths, setOnlyCompletedBooths] = useState(false);
 
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -115,10 +139,15 @@ export function PresensiDashboard() {
     proposal_count: 0,
     guestbook_count: 0,
     guestbook_featured_count: 0,
+    booth_visits_count: 0,
+    booth_completed_count: 0,
   });
   const [attendances, setAttendances] = useState<AttendanceRow[]>([]);
   const [proposals, setProposals] = useState<ProposalRow[]>([]);
   const [guestbookItems, setGuestbookItems] = useState<GuestbookRow[]>([]);
+  const [boothTarget, setBoothTarget] = useState<number>(5);
+  const [booths, setBooths] = useState<BoothRow[]>([]);
+  const [boothParticipants, setBoothParticipants] = useState<BoothParticipantRow[]>([]);
 
   const [quickCode, setQuickCode] = useState(initialCode);
   const [quickStatus, setQuickStatus] = useState<{ ok: boolean; msg: string } | null>(null);
@@ -141,12 +170,17 @@ export function PresensiDashboard() {
       if (search.trim()) gbParams.set("q", search.trim());
       if (guestbookStatusFilter !== "all") gbParams.set("status", guestbookStatusFilter);
 
-      const [res, gbRes] = await Promise.all([
+      const boothParams = new URLSearchParams();
+      if (search.trim()) boothParams.set("q", search.trim());
+      if (onlyCompletedBooths) boothParams.set("completed", "true");
+
+      const [res, gbRes, boothRes] = await Promise.all([
         fetch(`/api/panitia/presensi?${params.toString()}`, { cache: "no-store" }),
         fetch(`/api/panitia/kesan-pesan?${gbParams.toString()}`, { cache: "no-store" }),
+        fetch(`/api/panitia/booth?${boothParams.toString()}`, { cache: "no-store" }),
       ]);
 
-      if (res.status === 401 || gbRes.status === 401) {
+      if (res.status === 401 || gbRes.status === 401 || boothRes.status === 401) {
         setAuthenticated(false);
         return;
       }
@@ -168,12 +202,24 @@ export function PresensiDashboard() {
         const gbPayload = (await gbRes.json()) as { items?: GuestbookRow[] };
         if (Array.isArray(gbPayload.items)) setGuestbookItems(gbPayload.items);
       }
+      if (boothRes.ok) {
+        const boothPayload = (await boothRes.json()) as {
+          target?: number;
+          booths?: BoothRow[];
+          participants?: BoothParticipantRow[];
+        };
+        if (typeof boothPayload.target === "number") setBoothTarget(boothPayload.target);
+        if (Array.isArray(boothPayload.booths)) setBooths(boothPayload.booths);
+        if (Array.isArray(boothPayload.participants)) {
+          setBoothParticipants(boothPayload.participants);
+        }
+      }
     } catch {
       setDataError("Koneksi ke server terganggu.");
     } finally {
       setLoadingData(false);
     }
-  }, [search, dayFilter, roleFilter, guestbookStatusFilter]);
+  }, [search, dayFilter, roleFilter, guestbookStatusFilter, onlyCompletedBooths]);
 
   useEffect(() => {
     fetch("/api/panitia/auth", { cache: "no-store" })
@@ -438,10 +484,12 @@ export function PresensiDashboard() {
       </div>
 
       {/* Ringkasan Statistik */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
           { label: "Total Terdaftar", value: stats.total_registered },
           { label: "Check-in Lokasi", value: stats.total_checked_in },
+          { label: "Scan Booth", value: stats.booth_visits_count },
+          { label: "Capai 5 Booth", value: stats.booth_completed_count },
           { label: "Hadir Hari 1", value: stats.day1_count },
           { label: "Hadir Hari 2", value: stats.day2_count },
           { label: "Peserta Eksternal", value: stats.external_count },
@@ -510,6 +558,7 @@ export function PresensiDashboard() {
         <div className="inline-flex flex-wrap rounded-lg border border-line bg-white p-1 gap-1">
           {[
             { id: "presensi", label: `Presensi (${stats.total_registered})` },
+            { id: "booth", label: `Booth & 30 QR (${stats.booth_visits_count})` },
             { id: "proposal", label: `Proposal (${stats.proposal_count})` },
             { id: "kesan-pesan", label: `Kesan & Pesan (${stats.guestbook_count})` },
             { id: "qr", label: "Poster QR" },
@@ -528,7 +577,24 @@ export function PresensiDashboard() {
           ))}
         </div>
 
-        {tab !== "qr" ? (
+        {tab === "booth" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/api/panitia/export?type=booth-ranking"
+              className="min-h-[40px] px-3.5 py-2 rounded-md border border-line bg-white hover:bg-cream text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Export CSV (Rekap Booth)</span>
+            </a>
+            <a
+              href="/api/panitia/export?type=booth-stamps"
+              className="min-h-[40px] px-3.5 py-2 rounded-md border border-line bg-white hover:bg-cream text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Export CSV (Stempel)</span>
+            </a>
+          </div>
+        ) : tab !== "qr" ? (
           <a
             href={`/api/panitia/export?type=${tab}`}
             className="min-h-[40px] px-4 py-2 rounded-md border border-line bg-white hover:bg-cream text-xs font-semibold text-ink inline-flex items-center gap-1.5"
@@ -875,6 +941,208 @@ export function PresensiDashboard() {
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Tab 2: Booth & 30 QR */}
+      {tab === "booth" ? (
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-12 print:hidden">
+            {/* Rekap Kunjungan 30 Booth */}
+            <div className="lg:col-span-5 rounded-lg border border-line bg-white p-5 shadow-soft space-y-3">
+              <div>
+                <h3 className="font-display text-base font-semibold text-ink flex items-center gap-2">
+                  <Stamp className="h-4 w-4" />
+                  <span>Ranking Kunjungan 30 Booth</span>
+                </h3>
+                <p className="text-xs text-ink-muted mt-0.5">
+                  Jumlah scan unik peserta per stand kampus (1 peserta = max 1x per booth).
+                </p>
+              </div>
+              <div className="max-h-[420px] overflow-y-auto overflow-x-auto border border-line/15 rounded-md">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 bg-cream border-b border-line/20 text-ink-muted">
+                    <tr>
+                      <th className="py-2 px-3 font-semibold">#</th>
+                      <th className="py-2 px-3 font-semibold">Booth Kampus</th>
+                      <th className="py-2 px-3 font-semibold text-right">Scan</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line/10">
+                    {booths.map((b, idx) => (
+                      <tr key={b.slug} className="hover:bg-cream/35">
+                        <td className="py-2 px-3 font-mono text-ink-muted">{idx + 1}</td>
+                        <td className="py-2 px-3">
+                          <div className="font-semibold text-ink">{b.name}</div>
+                          <div className="text-[11px] text-ink-muted">{b.category}</div>
+                        </td>
+                        <td className="py-2 px-3 text-right font-bold text-ink">
+                          {b.visits.toLocaleString("id-ID")}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Progres Stempel Peserta */}
+            <div className="lg:col-span-7 rounded-lg border border-line bg-white p-5 shadow-soft space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-base font-semibold text-ink">
+                    Progres Stempel Peserta (Target {boothTarget} Booth)
+                  </h3>
+                  <p className="text-xs text-ink-muted mt-0.5">
+                    Filter peserta yang sudah mencapai minimal {boothTarget} booth untuk undian doorprize / suvenir.
+                  </p>
+                </div>
+                <div className="inline-flex rounded-md border border-line/30 bg-cream/50 p-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setOnlyCompletedBooths(false)}
+                    className={cn(
+                      "px-2.5 py-1 rounded font-semibold",
+                      !onlyCompletedBooths ? "bg-ink text-white" : "text-ink-muted hover:text-ink"
+                    )}
+                  >
+                    Semua
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOnlyCompletedBooths(true)}
+                    className={cn(
+                      "px-2.5 py-1 rounded font-semibold",
+                      onlyCompletedBooths ? "bg-ink text-white" : "text-ink-muted hover:text-ink"
+                    )}
+                  >
+                    Capai {boothTarget}+ Booth
+                  </button>
+                </div>
+              </div>
+
+              <div className="relative">
+                <Search className="h-4 w-4 text-ink-muted absolute left-3.5 top-3" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari nama peserta, kode BUF11-..., atau asal sekolah…"
+                  className="h-10 w-full rounded-md border border-line/30 bg-cream/30 pl-10 pr-4 text-xs sm:text-sm text-ink focus:border-ink focus:outline-none"
+                />
+              </div>
+
+              <div className="max-h-[365px] overflow-y-auto overflow-x-auto border border-line/15 rounded-md">
+                <table className="w-full text-left text-xs">
+                  <thead className="sticky top-0 bg-cream border-b border-line/20 text-ink-muted">
+                    <tr>
+                      <th className="py-2 px-3 font-semibold">Kode / Peserta</th>
+                      <th className="py-2 px-3 font-semibold">Asal</th>
+                      <th className="py-2 px-3 font-semibold">Stempel</th>
+                      <th className="py-2 px-3 font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line/10">
+                    {boothParticipants.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="py-6 text-center text-ink-muted">
+                          Belum ada data progres booth sesuai filter.
+                        </td>
+                      </tr>
+                    ) : (
+                      boothParticipants.map((p) => (
+                        <tr key={p.pass_code} className="hover:bg-cream/35">
+                          <td className="py-2 px-3">
+                            <div className="font-semibold text-ink">{p.full_name}</div>
+                            <div className="font-mono text-[11px] text-ink-muted">{p.pass_code}</div>
+                          </td>
+                          <td className="py-2 px-3 text-ink-muted">{p.origin}</td>
+                          <td className="py-2 px-3 font-bold text-ink">
+                            {p.booth_count} / {boothTarget}
+                          </td>
+                          <td className="py-2 px-3">
+                            <span
+                              className={cn(
+                                "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                                p.completed
+                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                                  : "bg-cream text-ink-muted border border-line/20"
+                              )}
+                            >
+                              {p.completed ? "Memenuhi Syarat" : "Proses"}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          {/* 30 Kartu QR Booth Siap Cetak */}
+          <div className="rounded-lg border border-line bg-white p-6 sm:p-8 shadow-soft space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
+              <div>
+                <h3 className="font-display text-lg font-semibold text-ink flex items-center gap-2">
+                  <QrCode className="h-5 w-5" />
+                  <span>30 Kartu QR Meja Booth Kampus (Anti-Curang)</span>
+                </h3>
+                <p className="text-sm text-ink-muted mt-1">
+                  Setiap kartu memakai token tanda tangan unik per kampus. Letakkan di masing-masing meja booth untuk di-scan pengunjung.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="min-h-[44px] px-5 py-2.5 rounded-md bg-ink hover:bg-ink-soft text-white text-sm font-semibold inline-flex items-center gap-2"
+              >
+                <Printer className="h-4 w-4" />
+                <span>Cetak 30 Kartu QR Booth</span>
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
+              {booths.map((b) => (
+                <div
+                  key={b.slug}
+                  className="rounded-lg border-2 border-line bg-cream/35 p-4 flex flex-col items-center text-center break-inside-avoid"
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                    {site.fullName} · Scan Stempel Booth
+                  </span>
+                  <h4 className="mt-1 font-display text-base font-bold text-ink leading-snug">
+                    {b.name}
+                  </h4>
+                  <span className="text-[11px] font-semibold text-ink-muted">{b.category}</span>
+                  <div className="my-3 bg-white p-2.5 rounded-lg border border-line/30 shadow-soft">
+                    <LocalQrCode value={b.qrUrl} alt={`QR Booth ${b.name}`} size={148} />
+                  </div>
+                  <div className="text-[10px] font-mono text-ink-muted break-all">
+                    /directory/{b.slug} · {b.visits} scan
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyUrl(b.qrUrl)}
+                    className="mt-2 print:hidden inline-flex items-center gap-1 text-xs font-semibold text-ink-muted hover:text-ink"
+                  >
+                    {copiedLink === b.qrUrl ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Tautan tersalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Salin URL QR</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       ) : null}

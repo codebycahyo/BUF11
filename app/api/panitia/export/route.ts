@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { universities } from "@/data/universities";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
 import {
   PANITIA_COOKIE_NAME,
   escapeCsvCell,
   verifyPanitiaSessionToken,
 } from "@/lib/security";
-import { proposalLabel, visitDayLabel } from "@/lib/validation";
+import { BOOTH_TARGET, proposalLabel, visitDayLabel } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +23,107 @@ export async function GET(req: NextRequest) {
   const exportType = req.nextUrl.searchParams.get("type") || "presensi";
 
   try {
+    if (exportType === "booth-ranking") {
+      const rows = (await withDb((sql) =>
+        sql`
+          SELECT campus_slug, COUNT(*)::INTEGER AS visits
+          FROM buf_booth_visits
+          GROUP BY campus_slug
+        `
+      )) as Array<{ campus_slug: string; visits: number }>;
+
+      const countMap = new Map<string, number>();
+      for (const r of rows) countMap.set(r.campus_slug, r.visits);
+
+      const sorted = universities
+        .map((u) => ({
+          id: u.id,
+          name: u.name,
+          category: u.category,
+          visits: countMap.get(u.slug) ?? 0,
+        }))
+        .sort((a, b) => b.visits - a.visits || a.id - b.id);
+
+      const header = ["No", "Perguruan Tinggi", "Kategori", "Total Kunjungan Scan"];
+      const lines = [
+        header.map(escapeCsvCell).join(","),
+        ...sorted.map((item, idx) =>
+          [idx + 1, item.name, item.category, item.visits].map(escapeCsvCell).join(",")
+        ),
+      ];
+
+      return new NextResponse(`\uFEFF${lines.join("\r\n")}`, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="rekap-booth-buf11.csv"`,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+
+    if (exportType === "booth-stamps") {
+      const rows = (await withDb((sql) =>
+        sql`
+          SELECT
+            a.pass_code,
+            a.full_name,
+            a.origin,
+            a.role,
+            COUNT(b.id)::INTEGER AS booth_count,
+            COALESCE(STRING_AGG(b.campus_name, ' | ' ORDER BY b.created_at), '') AS visited_booths
+          FROM buf_attendances a
+          LEFT JOIN buf_booth_visits b ON b.pass_code = a.pass_code
+          GROUP BY a.pass_code, a.full_name, a.origin, a.role
+          ORDER BY booth_count DESC, a.full_name ASC
+        `
+      )) as Array<{
+        pass_code: string;
+        full_name: string;
+        origin: string;
+        role: string;
+        booth_count: number;
+        visited_booths: string;
+      }>;
+
+      const header = [
+        "Kode Hadir",
+        "Nama Lengkap",
+        "Asal Sekolah / Kelas",
+        "Kategori",
+        "Jumlah Booth",
+        `Status Target (${BOOTH_TARGET} Booth)`,
+        "Daftar Booth Dikunjungi",
+      ];
+      const lines = [
+        header.map(escapeCsvCell).join(","),
+        ...rows.map((r) =>
+          [
+            r.pass_code,
+            r.full_name,
+            r.origin,
+            r.role,
+            r.booth_count,
+            r.booth_count >= BOOTH_TARGET ? "Lolos Doorprize" : "Belum Selesai",
+            r.visited_booths,
+          ]
+            .map(escapeCsvCell)
+            .join(",")
+        ),
+      ];
+
+      return new NextResponse(`\uFEFF${lines.join("\r\n")}`, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="stempel-peserta-buf11.csv"`,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+
     if (exportType === "kesan-pesan") {
       const rows = await withDb(
         async (sql) =>

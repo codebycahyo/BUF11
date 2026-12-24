@@ -1,0 +1,190 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getUniversity } from "@/data/universities";
+import { DatabaseNotConfiguredError, isDatabaseConfigured, withDb } from "@/lib/db";
+import { checkRateLimit, getClientIp, verifyBoothToken } from "@/lib/security";
+import {
+  BOOTH_TARGET,
+  PASS_CODE_REGEX,
+  boothVisitSchema,
+  sanitizePlainText,
+} from "@/lib/validation";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest) {
+  const rawCode = sanitizePlainText(req.nextUrl.searchParams.get("passCode") || "").toUpperCase();
+  if (!PASS_CODE_REGEX.test(rawCode)) {
+    return NextResponse.json({ error: "Format kode hadir tidak valid." }, { status: 400 });
+  }
+
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json({
+      passCode: rawCode,
+      exists: false,
+      target: BOOTH_TARGET,
+      visitedCount: 0,
+      completed: false,
+      visits: [],
+    });
+  }
+
+  try {
+    const [attRows, visitRows] = await withDb((sql) =>
+      Promise.all([
+        sql`SELECT pass_code FROM buf_attendances WHERE pass_code = ${rawCode} LIMIT 1`,
+        sql`
+          SELECT campus_slug, campus_name, created_at
+          FROM buf_booth_visits
+          WHERE pass_code = ${rawCode}
+          ORDER BY created_at ASC
+        `,
+      ])
+    );
+
+    const exists = (attRows as Array<{ pass_code: string }>).length > 0;
+    const visits = (visitRows as Array<{
+      campus_slug: string;
+      campus_name: string;
+      created_at: string;
+    }>).map((r) => ({
+      slug: r.campus_slug,
+      name: r.campus_name,
+      createdAt: r.created_at,
+    }));
+
+    return NextResponse.json(
+      {
+        passCode: rawCode,
+        exists,
+        target: BOOTH_TARGET,
+        visitedCount: visits.length,
+        completed: visits.length >= BOOTH_TARGET,
+        visits,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch {
+    return NextResponse.json(
+      { error: "Gagal memuat progres stempel booth." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  if (!isDatabaseConfigured()) {
+    return NextResponse.json(
+      { error: "Database belum terhubung." },
+      { status: 503 }
+    );
+  }
+
+  let rawBody: unknown;
+  try {
+    rawBody = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 });
+  }
+
+  const parsed = boothVisitSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Data scan booth tidak valid." },
+      { status: 400 }
+    );
+  }
+
+  const { passCode, slug, token } = parsed.data;
+  const uni = getUniversity(slug);
+  if (!uni) {
+    return NextResponse.json({ error: "Stand kampus tidak ditemukan." }, { status: 404 });
+  }
+
+  if (!verifyBoothToken(uni.slug, token)) {
+    return NextResponse.json(
+      { error: "QR Booth tidak valid. Pindai langsung QR resmi yang ada di meja stand kampus." },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const ip = getClientIp(req);
+    const rate = await checkRateLimit({
+      scope: "booth_visit",
+      identifier: ip,
+      limit: 600,
+      windowSeconds: 60,
+      shards: 16,
+    });
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "Lalu lintas scan sedang padat. Coba sebentar lagi." },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
+    const attRows = (await withDb((sql) =>
+      sql`SELECT pass_code FROM buf_attendances WHERE pass_code = ${passCode} LIMIT 1`
+    )) as Array<{ pass_code: string }>;
+
+    if (attRows.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Kode hadir tidak ditemukan. Pastikan kamu sudah mengisi presensi terlebih dahulu di halaman /presensi.",
+        },
+        { status: 404 }
+      );
+    }
+
+    const inserted = (await withDb((sql) =>
+      sql`
+        INSERT INTO buf_booth_visits (pass_code, campus_slug, campus_name)
+        VALUES (${passCode}, ${uni.slug}, ${uni.name})
+        ON CONFLICT (pass_code, campus_slug) DO NOTHING
+        RETURNING id
+      `
+    )) as Array<{ id: string }>;
+
+    const visitRows = (await withDb((sql) =>
+      sql`
+        SELECT campus_slug, campus_name, created_at
+        FROM buf_booth_visits
+        WHERE pass_code = ${passCode}
+        ORDER BY created_at ASC
+      `
+    )) as Array<{
+      campus_slug: string;
+      campus_name: string;
+      created_at: string;
+    }>;
+
+    const visits = visitRows.map((r) => ({
+      slug: r.campus_slug,
+      name: r.campus_name,
+      createdAt: r.created_at,
+    }));
+
+    return NextResponse.json(
+      {
+        recorded: inserted.length > 0,
+        alreadyVisited: inserted.length === 0,
+        campusName: uni.name,
+        target: BOOTH_TARGET,
+        visitedCount: visits.length,
+        completed: visits.length >= BOOTH_TARGET,
+        visits,
+      },
+      { status: inserted.length > 0 ? 201 : 200 }
+    );
+  } catch (err) {
+    if (err instanceof DatabaseNotConfiguredError) {
+      return NextResponse.json({ error: err.message }, { status: 503 });
+    }
+    return NextResponse.json(
+      { error: "Gagal mencatat kunjungan booth. Coba sebentar lagi." },
+      { status: 500 }
+    );
+  }
+}
