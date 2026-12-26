@@ -110,9 +110,9 @@ export async function POST(req: NextRequest) {
     const rate = await checkRateLimit({
       scope: "presensi",
       identifier: ip,
-      limit: 480,
+      limit: 3200,
       windowSeconds: 60,
-      shards: 16,
+      shards: 32,
     });
 
     if (!rate.allowed) {

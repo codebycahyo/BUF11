@@ -70,6 +70,10 @@ export async function ensureSchema(): Promise<void> {
         ON buf_attendances (checked_in)
       `;
       await sql`
+        CREATE INDEX IF NOT EXISTS idx_buf_attendances_lower_name_origin
+        ON buf_attendances (LOWER(TRIM(full_name)), LOWER(TRIM(origin)))
+      `;
+      await sql`
         CREATE TABLE IF NOT EXISTS buf_proposal_leads (
           id BIGSERIAL PRIMARY KEY,
           full_name VARCHAR(100) NOT NULL,

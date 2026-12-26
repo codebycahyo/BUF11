@@ -25,6 +25,9 @@ CREATE INDEX IF NOT EXISTS idx_buf_attendances_role_day
 CREATE INDEX IF NOT EXISTS idx_buf_attendances_checked_in
   ON buf_attendances (checked_in);
 
+CREATE INDEX IF NOT EXISTS idx_buf_attendances_lower_name_origin
+  ON buf_attendances (LOWER(TRIM(full_name)), LOWER(TRIM(origin)));
+
 CREATE TABLE IF NOT EXISTS buf_proposal_leads (
   id BIGSERIAL PRIMARY KEY,
   full_name VARCHAR(100) NOT NULL,

@@ -51,9 +51,9 @@ export async function POST(req: NextRequest) {
     const rate = await checkRateLimit({
       scope: "presensi_recover",
       identifier: ip,
-      limit: 180,
+      limit: 1600,
       windowSeconds: 60,
-      shards: 8,
+      shards: 16,
     });
     if (!rate.allowed) {
       return NextResponse.json(
