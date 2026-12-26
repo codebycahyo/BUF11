@@ -52,9 +52,9 @@ export async function POST(req: NextRequest) {
     const rate = await checkRateLimit({
       scope: "proposal",
       identifier: ip,
-      limit: 40,
+      limit: 3200,
       windowSeconds: 60,
-      shards: 4,
+      shards: 32,
     });
 
     if (!rate.allowed) {
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await withDb((sql) =>
+    const inserted = (await withDb((sql) =>
       sql`
         INSERT INTO buf_proposal_leads (
           full_name,
@@ -80,8 +80,9 @@ export async function POST(req: NextRequest) {
           ${data.proposalType},
           ${data.notes || null}
         )
+        RETURNING id
       `
-    );
+    )) as Array<{ id: string }>;
 
     const token = signProposalToken(data.proposalType);
     const meta =
@@ -91,6 +92,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       {
+        id: inserted[0]?.id ?? null,
         downloadUrl: `/api/proposal/download?token=${encodeURIComponent(token)}`,
         filename: meta.filename,
         proposalType: data.proposalType,
