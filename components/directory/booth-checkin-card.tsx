@@ -78,6 +78,37 @@ export function BoothCheckinCard({
             clearActivePass();
             setActivePass(null);
           }
+          if (res.status === 409 && payload.alreadyVisited) {
+            const currentSaved = activePass ?? readActivePass();
+            const nextPass: ActivePass =
+              currentSaved?.passCode === normalized
+                ? currentSaved
+                : {
+                    passCode: normalized,
+                    fullName: "Peserta Terdaftar",
+                    origin: "BUF #11",
+                    role: "",
+                    visitDay: "belum",
+                    checkedIn: false,
+                    createdAt: "",
+                  };
+            saveActivePass(nextPass);
+            setActivePass(nextPass);
+            setResult({
+              recorded: false,
+              alreadyVisited: true,
+              campusName: payload.campusName || campusName,
+              target: typeof payload.target === "number" ? payload.target : BOOTH_TARGET,
+              visitedCount: typeof payload.visitedCount === "number" ? payload.visitedCount : 1,
+              completed: Boolean(payload.completed),
+              visits: Array.isArray(payload.visits) ? payload.visits : [],
+            });
+            setErrorMsg(
+              payload.error ||
+                `Scan gagal: Anda sudah mengunjungi booth ${payload.campusName || campusName} sebelumnya.`
+            );
+            return;
+          }
           setErrorMsg(payload.error || "Gagal mencatat kunjungan booth.");
           return;
         }
@@ -158,7 +189,7 @@ export function BoothCheckinCard({
         </div>
       ) : null}
 
-      {errorMsg ? (
+      {errorMsg && !result?.alreadyVisited ? (
         <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 flex items-start gap-2.5">
           <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden />
           <div>
@@ -174,31 +205,54 @@ export function BoothCheckinCard({
 
       {result ? (
         <div className="mt-4 space-y-4">
-          <div className="flex items-start gap-3">
+          <div
+            className={cn(
+              "flex items-start gap-3 rounded-lg p-3.5 border",
+              result.alreadyVisited
+                ? "border-red-200 bg-red-50"
+                : "border-emerald-200 bg-emerald-50/50"
+            )}
+          >
             <div
               className={cn(
                 "grid h-10 w-10 shrink-0 place-items-center rounded-full border",
-                result.completed
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                  : "bg-cream border-line/30 text-ink"
+                result.alreadyVisited
+                  ? "bg-red-100 border-red-200 text-red-700"
+                  : result.completed
+                    ? "bg-emerald-100 border-emerald-200 text-emerald-700"
+                    : "bg-white border-emerald-200 text-emerald-700"
               )}
             >
-              {result.completed ? (
+              {result.alreadyVisited ? (
+                <AlertCircle className="h-5 w-5" aria-hidden />
+              ) : result.completed ? (
                 <Sparkles className="h-5 w-5" aria-hidden />
               ) : (
                 <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden />
               )}
             </div>
             <div>
-              <h2 className="font-display text-lg font-bold text-ink">
+              <h2
+                className={cn(
+                  "font-display text-lg font-bold",
+                  result.alreadyVisited ? "text-red-900" : "text-ink"
+                )}
+              >
                 {result.alreadyVisited
-                  ? `Booth ${result.campusName} Sudah Pernah Di-scan`
+                  ? `Scan Gagal — Booth ${result.campusName} Sudah Dikunjungi`
                   : `Stempel Booth ${result.campusName} Tercatat!`}
               </h2>
-              <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-                {result.completed
-                  ? `Target ${target} booth sudah terpenuhi (${count}/${target}). Kamu siap menunjukkan E-Pass ke panitia!`
-                  : `Progres kamu saat ini ${count} dari ${target} booth. Kunjungi dan scan Live QR di ${target - count} booth lagi untuk melengkapi target!`}
+              <p
+                className={cn(
+                  "text-xs sm:text-sm mt-0.5",
+                  result.alreadyVisited ? "text-red-800" : "text-ink-muted"
+                )}
+              >
+                {result.alreadyVisited
+                  ? `Anda sudah pernah memindai QR booth ${result.campusName} sebelumnya, sehingga tidak dapat di-scan ulang. Kunjungi booth kampus lain untuk menambah stempel (${count}/${target}).`
+                  : result.completed
+                    ? `Target ${target} booth sudah terpenuhi (${count}/${target}). Kamu siap menunjukkan E-Pass ke panitia!`
+                    : `Progres kamu saat ini ${count} dari ${target} booth. Kunjungi dan scan Live QR di ${target - count} booth lagi untuk melengkapi target!`}
               </p>
             </div>
           </div>

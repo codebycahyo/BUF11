@@ -9,7 +9,7 @@ import {
   resolveOrCreateDeviceId,
   verifyLiveProjectorToken,
 } from "@/lib/security";
-import { projectorCheckInSchema } from "@/lib/validation";
+import { projectorCheckInSchema, visitDayLabel } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -124,6 +124,9 @@ export async function POST(req: NextRequest) {
       {
         recorded: outcome.recorded,
         alreadyCheckedIn: outcome.alreadyCheckedIn,
+        error: outcome.alreadyCheckedIn
+          ? `Presensi gagal: Anda sudah presensi pada ${visitDayLabel(sessionDay)} sebelumnya.`
+          : undefined,
         passCode: attendee.pass_code,
         fullName: attendee.full_name,
         origin: attendee.origin,
@@ -134,7 +137,7 @@ export async function POST(req: NextRequest) {
         sessionDay,
         classLabel,
       },
-      { status: outcome.recorded ? 201 : 200 }
+      { status: outcome.alreadyCheckedIn ? 409 : 201 }
     );
     attachDeviceCookie(res, device.cookieValue);
     return res;

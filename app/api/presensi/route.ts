@@ -186,6 +186,7 @@ export async function POST(req: NextRequest) {
       let finalCheckedIn = existing.checked_in;
       let checkedInDays = await withDb((sql) => fetchCheckedInDays(sql, existing.pass_code));
       let confirmedProjectorDay: ProjectorDayId | null = null;
+      let alreadyCheckedIn = false;
       let deviceBlocked = false;
       let deviceBlockedMessage: string | null = null;
 
@@ -206,6 +207,7 @@ export async function POST(req: NextRequest) {
           finalCheckedIn = true;
           checkedInDays = outcome.checkedInDays;
           confirmedProjectorDay = verifiedProjectorDay;
+          alreadyCheckedIn = outcome.alreadyCheckedIn;
           if (outcome.recorded) {
             after(() => syncToGoogleSheets({ reason: "checkin_proyektor" }).catch(() => {}));
           }
@@ -226,6 +228,7 @@ export async function POST(req: NextRequest) {
           checkedInDays,
           restored: true,
           verifiedProjectorDay: confirmedProjectorDay,
+          alreadyCheckedIn,
           projectorExpired,
           deviceBlocked,
           deviceBlockedMessage,

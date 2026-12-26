@@ -186,6 +186,42 @@ export function BoothQrScanner({
               clearActivePass();
               setActivePass(null);
             }
+            if (res.status === 409 && payload.alreadyCheckedIn) {
+              try {
+                if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+                  navigator.vibrate([90, 70, 90]);
+                }
+              } catch {
+                /* optional */
+              }
+              const dupObj: ProjectorCheckInResponse = {
+                recorded: false,
+                alreadyCheckedIn: true,
+                sessionDay: payload.sessionDay || parsed.sessionDay,
+                classLabel: payload.classLabel || parsed.classLabel,
+                fullName: payload.fullName || passToUse.fullName,
+                origin: payload.origin || passToUse.origin,
+                role: payload.role || passToUse.role,
+                visitDay: payload.visitDay || passToUse.visitDay,
+                checkedInDays: Array.isArray(payload.checkedInDays)
+                  ? payload.checkedInDays
+                  : passToUse.checkedInDays,
+              };
+              const syncedPass: ActivePass = {
+                ...passToUse,
+                fullName: dupObj.fullName,
+                origin: dupObj.origin,
+                role: dupObj.role || passToUse.role,
+                visitDay: dupObj.visitDay || passToUse.visitDay,
+                checkedIn: true,
+                checkedInDays: dupObj.checkedInDays,
+              };
+              saveActivePass(syncedPass);
+              setActivePass(syncedPass);
+              setProjectorResult(dupObj);
+              onProjectorCheckedInRef.current?.(dupObj);
+              return;
+            }
             setScanError(payload.error || "Gagal mencatat presensi proyektor.");
             return;
           }
@@ -233,6 +269,27 @@ export function BoothQrScanner({
           if (res.status === 404) {
             clearActivePass();
             setActivePass(null);
+          }
+          if (res.status === 409 && payload.alreadyVisited) {
+            try {
+              if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+                navigator.vibrate([90, 70, 90]);
+              }
+            } catch {
+              /* optional */
+            }
+            const dupBooth: BoothScanResponse = {
+              recorded: false,
+              alreadyVisited: true,
+              campusName: payload.campusName || parsed.campusName,
+              target: typeof payload.target === "number" ? payload.target : BOOTH_TARGET,
+              visitedCount: typeof payload.visitedCount === "number" ? payload.visitedCount : 1,
+              completed: Boolean(payload.completed),
+              visits: Array.isArray(payload.visits) ? payload.visits : [],
+            };
+            setScanResult(dupBooth);
+            onVisitRecordedRef.current?.(dupBooth);
+            return;
           }
           setScanError(payload.error || "Gagal mencatat kunjungan booth.");
           return;
@@ -749,27 +806,55 @@ export function BoothQrScanner({
         </div>
       ) : null}
 
-      {/* Sukses Scan */}
+      {/* Hasil Scan Booth (Hijau sukses / Merah ditolak jika sudah dikunjungi) */}
       {scanResult && !submitting ? (
-        <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50/50 p-5 space-y-4">
+        <div
+          className={cn(
+            "rounded-xl border-2 p-5 space-y-4",
+            scanResult.alreadyVisited
+              ? "border-red-300 bg-red-50"
+              : "border-emerald-200 bg-emerald-50/50"
+          )}
+        >
           <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
-              {scanResult.completed ? (
+            <div
+              className={cn(
+                "grid h-10 w-10 shrink-0 place-items-center rounded-full border",
+                scanResult.alreadyVisited
+                  ? "bg-red-100 text-red-700 border-red-200"
+                  : "bg-emerald-100 text-emerald-700 border-emerald-200"
+              )}
+            >
+              {scanResult.alreadyVisited ? (
+                <AlertCircle className="h-5 w-5" />
+              ) : scanResult.completed ? (
                 <Sparkles className="h-5 w-5" />
               ) : (
                 <CheckCircle2 className="h-5 w-5" />
               )}
             </div>
             <div>
-              <h3 className="font-display text-lg font-bold text-ink">
+              <h3
+                className={cn(
+                  "font-display text-lg font-bold",
+                  scanResult.alreadyVisited ? "text-red-900" : "text-ink"
+                )}
+              >
                 {scanResult.alreadyVisited
-                  ? `Booth ${scanResult.campusName} Sudah Pernah Di-scan`
+                  ? `Scan Gagal — Booth ${scanResult.campusName} Sudah Dikunjungi`
                   : `Stempel Booth ${scanResult.campusName} Tercatat!`}
               </h3>
-              <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-                {scanResult.completed
-                  ? `Target ${target} booth sudah tercapai (${count}/${target}). Tunjukkan E-Pass ke panitia!`
-                  : `Progres saat ini ${count} / ${target} booth. Kunjungi ${target - count} booth lagi!`}
+              <p
+                className={cn(
+                  "text-xs sm:text-sm mt-0.5",
+                  scanResult.alreadyVisited ? "text-red-800" : "text-ink-muted"
+                )}
+              >
+                {scanResult.alreadyVisited
+                  ? `Anda sudah mengunjungi booth ${scanResult.campusName} sebelumnya, sehingga QR booth ini tidak dapat di-scan ulang. Kunjungi booth kampus lain (${count}/${target}).`
+                  : scanResult.completed
+                    ? `Target ${target} booth sudah tercapai (${count}/${target}). Tunjukkan E-Pass ke panitia!`
+                    : `Progres saat ini ${count} / ${target} booth. Kunjungi ${target - count} booth lagi!`}
               </p>
             </div>
           </div>
@@ -821,25 +906,63 @@ export function BoothQrScanner({
         </div>
       ) : null}
 
-      {/* Sukses Scan QR Proyektor Kelas */}
+      {/* Hasil Scan QR Proyektor Kelas (Hijau sukses / Merah ditolak jika sudah presensi hari ini) */}
       {projectorResult && !submitting ? (
-        <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50/50 p-5 space-y-4">
+        <div
+          className={cn(
+            "rounded-xl border-2 p-5 space-y-4",
+            projectorResult.alreadyCheckedIn
+              ? "border-red-300 bg-red-50"
+              : "border-emerald-200 bg-emerald-50/50"
+          )}
+        >
           <div className="flex items-start gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
-              <CheckCircle2 className="h-5 w-5" />
+            <div
+              className={cn(
+                "grid h-10 w-10 shrink-0 place-items-center rounded-full border",
+                projectorResult.alreadyCheckedIn
+                  ? "bg-red-100 text-red-700 border-red-200"
+                  : "bg-emerald-100 text-emerald-700 border-emerald-200"
+              )}
+            >
+              {projectorResult.alreadyCheckedIn ? (
+                <AlertCircle className="h-5 w-5" />
+              ) : (
+                <CheckCircle2 className="h-5 w-5" />
+              )}
             </div>
             <div>
-              <h3 className="font-display text-lg font-bold text-ink">
+              <h3
+                className={cn(
+                  "font-display text-lg font-bold",
+                  projectorResult.alreadyCheckedIn ? "text-red-900" : "text-ink"
+                )}
+              >
                 {projectorResult.alreadyCheckedIn
-                  ? "Kehadiran Sesi Ini Sudah Tercatat"
+                  ? "Presensi Gagal — Anda Sudah Presensi"
                   : "Presensi Proyektor Terverifikasi!"}
               </h3>
-              <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
-                <strong className="text-ink">{projectorResult.fullName}</strong> tercatat{" "}
-                <strong className="text-ink">
-                  Hadir · {visitDayLabel(projectorResult.sessionDay)}
-                </strong>
-                {projectorResult.classLabel ? ` (${projectorResult.classLabel})` : ""}.
+              <p
+                className={cn(
+                  "text-xs sm:text-sm mt-0.5",
+                  projectorResult.alreadyCheckedIn ? "text-red-800" : "text-ink-muted"
+                )}
+              >
+                {projectorResult.alreadyCheckedIn ? (
+                  <>
+                    <strong>{projectorResult.fullName}</strong> sudah tercatat presensi pada{" "}
+                    <strong>{visitDayLabel(projectorResult.sessionDay)}</strong> sebelumnya. QR
+                    sesi hari ini tidak dapat di-scan ulang.
+                  </>
+                ) : (
+                  <>
+                    <strong className="text-ink">{projectorResult.fullName}</strong> tercatat{" "}
+                    <strong className="text-ink">
+                      Hadir · {visitDayLabel(projectorResult.sessionDay)}
+                    </strong>
+                    {projectorResult.classLabel ? ` (${projectorResult.classLabel})` : ""}.
+                  </>
+                )}
               </p>
             </div>
           </div>

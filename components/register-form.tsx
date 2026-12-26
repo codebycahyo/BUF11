@@ -160,6 +160,24 @@ export function RegisterForm() {
             setSubmittedPass(null);
             return;
           }
+          if (res.status === 409 && data.alreadyCheckedIn) {
+            setSubmittedPass((prev) => {
+              if (!prev) return prev;
+              const updated: SubmittedPass = {
+                ...prev,
+                fullName: data.fullName || prev.fullName,
+                origin: data.origin || prev.origin,
+                role: data.role || prev.role,
+                visitDay: data.visitDay || prev.visitDay,
+                checkedIn: true,
+                checkedInDays: Array.isArray(data.checkedInDays)
+                  ? data.checkedInDays
+                  : prev.checkedInDays,
+              };
+              saveActivePass(updated);
+              return updated;
+            });
+          }
           setProjectorBanner({
             tone: "error",
             msg: data.error || "QR Proyektor gagal diverifikasi.",
@@ -184,11 +202,9 @@ export function RegisterForm() {
         });
         setProjectorBanner({
           tone: "ok",
-          msg: data.alreadyCheckedIn
-            ? `Kehadiran ${visitDayLabel(projectorSessionDay)} sudah tercatat di E-Pass kamu.`
-            : `Kehadiran ${visitDayLabel(projectorSessionDay)} berhasil diverifikasi dari QR Proyektor${
-                projectorClass ? ` (${projectorClass})` : ""
-              }!`,
+          msg: `Kehadiran ${visitDayLabel(projectorSessionDay)} berhasil diverifikasi dari QR Proyektor${
+            projectorClass ? ` (${projectorClass})` : ""
+          }!`,
         });
       })
       .catch(() => {});
@@ -389,6 +405,7 @@ export function RegisterForm() {
       const payload = (await res.json()) as Partial<SubmittedPass> & {
         restored?: boolean;
         verifiedProjectorDay?: string | null;
+        alreadyCheckedIn?: boolean;
         projectorExpired?: boolean;
         deviceBlocked?: boolean;
         deviceBlockedMessage?: string | null;
@@ -417,6 +434,13 @@ export function RegisterForm() {
         setProjectorBanner({
           tone: "error",
           msg: `${payload.restored ? "E-Pass dipulihkan" : "E-Pass tersimpan"}, namun check-in proyektor ditolak: ${payload.deviceBlockedMessage}`,
+        });
+      } else if (payload.verifiedProjectorDay && payload.alreadyCheckedIn) {
+        setProjectorBanner({
+          tone: "error",
+          msg: `Presensi gagal: Anda sudah presensi pada ${visitDayLabel(
+            payload.verifiedProjectorDay
+          )} sebelumnya. QR sesi ini tidak dapat di-scan ulang.`,
         });
       } else if (payload.verifiedProjectorDay) {
         setProjectorBanner({
@@ -713,9 +737,9 @@ export function RegisterForm() {
                     return updated;
                   });
                   setProjectorBanner({
-                    tone: "ok",
+                    tone: res.alreadyCheckedIn ? "error" : "ok",
                     msg: res.alreadyCheckedIn
-                      ? `Kehadiran ${visitDayLabel(res.sessionDay)} sudah tercatat di E-Pass kamu.`
+                      ? `Presensi gagal: Anda sudah presensi pada ${visitDayLabel(res.sessionDay)} sebelumnya.`
                       : `Kehadiran ${visitDayLabel(res.sessionDay)} berhasil diverifikasi dari QR Proyektor${
                           res.classLabel ? ` (${res.classLabel})` : ""
                         }!`,

@@ -211,17 +211,21 @@ export async function POST(req: NextRequest) {
       after(() => syncToGoogleSheets({ reason: "scan_booth" }).catch(() => {}));
     }
 
+    const alreadyVisited = inserted.length === 0;
     return NextResponse.json(
       {
-        recorded: inserted.length > 0,
-        alreadyVisited: inserted.length === 0,
+        recorded: !alreadyVisited,
+        alreadyVisited,
+        error: alreadyVisited
+          ? `Scan gagal: Anda sudah mengunjungi booth ${uni.name} sebelumnya.`
+          : undefined,
         campusName: uni.name,
         target: BOOTH_TARGET,
         visitedCount: visits.length,
         completed: visits.length >= BOOTH_TARGET,
         visits,
       },
-      { status: inserted.length > 0 ? 201 : 200 }
+      { status: alreadyVisited ? 409 : 201 }
     );
   } catch (err) {
     if (err instanceof DatabaseNotConfiguredError) {
