@@ -169,6 +169,8 @@ export function PresensiDashboard() {
   } | null>(null);
   const [syncingSheets, setSyncingSheets] = useState(false);
   const [sheetsStatus, setSheetsStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [projectorPin, setProjectorPin] = useState<string>("");
+  const [projectorUrl, setProjectorUrl] = useState<string>(`${site.url}/proyektor`);
 
   const fetchDashboard = useCallback(async () => {
     setLoadingData(true);
@@ -202,6 +204,8 @@ export function PresensiDashboard() {
         stats?: Stats;
         attendances?: AttendanceRow[];
         proposals?: ProposalRow[];
+        projectorPin?: string;
+        projectorUrl?: string;
         error?: string;
       };
       if (!res.ok) {
@@ -211,6 +215,8 @@ export function PresensiDashboard() {
       if (payload.stats) setStats(payload.stats);
       if (payload.attendances) setAttendances(payload.attendances);
       if (payload.proposals) setProposals(payload.proposals);
+      if (payload.projectorPin) setProjectorPin(payload.projectorPin);
+      if (payload.projectorUrl) setProjectorUrl(payload.projectorUrl);
 
       if (gbRes.ok) {
         const gbPayload = (await gbRes.json()) as { items?: GuestbookRow[] };
@@ -1347,7 +1353,84 @@ export function PresensiDashboard() {
 
       {/* Tab 4: Poster QR Publikasi */}
       {tab === "qr" ? (
-        <div className="rounded-lg border border-line bg-white p-6 sm:p-8 shadow-soft space-y-6">
+        <div className="space-y-6">
+          {/* Akses Proyektor PJ Kelas */}
+          <div className="rounded-lg border border-line bg-white p-6 shadow-soft print:hidden">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <span className="inline-block rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                  Anti-Tipsen 1 Menit · Terpisah dari PIN Panitia
+                </span>
+                <h3 className="mt-2 font-display text-lg font-semibold text-ink">
+                  Akses Proyektor Presensi PJ Kelas (/proyektor)
+                </h3>
+                <p className="text-xs sm:text-sm text-ink-muted mt-1 max-w-2xl">
+                  Bagikan PIN khusus PJ Kelas di bawah ini agar penanggung jawab tiap kelas bisa menampilkan QR Presensi dinamis 1-menit di proyektor kelas tanpa mengakses dashboard admin panitia.
+                </p>
+              </div>
+              <Link
+                href="/proyektor"
+                className="min-h-[42px] px-4 py-2 rounded-md bg-ink hover:bg-ink-soft text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+              >
+                <span>Buka Layar Proyektor →</span>
+              </Link>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-line/30 bg-cream/40 p-4">
+              <div className="flex-1 min-w-[200px]">
+                <div className="text-[11px] font-semibold uppercase text-ink-muted">
+                  PIN Khusus PJ Kelas
+                </div>
+                <div className="font-mono text-lg font-bold text-ink tracking-wider">
+                  {projectorPin || "–"}
+                </div>
+              </div>
+              {projectorPin ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyUrl(projectorPin)}
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-md border border-line/40 bg-white hover:bg-cream text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+                  >
+                    {copiedLink === projectorPin ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>PIN Disalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Salin PIN PJ Kelas</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyUrl(
+                        `Halo Kak PJ Kelas BUF #11! Ini akses Proyektor Presensi Anti-Tipsen:\n\nLink: ${projectorUrl}\nPIN PJ Kelas: ${projectorPin}\n\nPilih sesi Hari 1 / Hari 2 + nama kelas, lalu tampilkan layar penuh ke proyektor kelas agar teman-teman scan presensi.`
+                      )
+                    }
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-md border border-line bg-cream hover:bg-white text-xs font-semibold text-ink inline-flex items-center gap-1.5"
+                  >
+                    {copiedLink?.includes(projectorUrl) ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Teks WA PJ Disalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Salin Teks WA PJ Kelas</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-line bg-white p-6 sm:p-8 shadow-soft space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
             <div>
               <h3 className="font-display text-lg font-semibold text-ink flex items-center gap-2">
@@ -1418,6 +1501,7 @@ export function PresensiDashboard() {
                 </button>
               </div>
             ))}
+          </div>
           </div>
         </div>
       ) : null}

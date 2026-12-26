@@ -79,3 +79,19 @@ CREATE INDEX IF NOT EXISTS idx_buf_booth_visits_slug
 
 CREATE INDEX IF NOT EXISTS idx_buf_booth_visits_pass
   ON buf_booth_visits (pass_code);
+
+CREATE TABLE IF NOT EXISTS buf_session_checkins (
+  id BIGSERIAL PRIMARY KEY,
+  pass_code VARCHAR(16) NOT NULL,
+  session_day VARCHAR(16) NOT NULL,
+  class_label VARCHAR(80),
+  source VARCHAR(24) NOT NULL DEFAULT 'proyektor',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (pass_code, session_day)
+);
+
+CREATE INDEX IF NOT EXISTS idx_buf_session_checkins_day_created
+  ON buf_session_checkins (session_day, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_buf_session_checkins_class_created
+  ON buf_session_checkins (class_label, created_at DESC);

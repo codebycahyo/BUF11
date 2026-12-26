@@ -17,7 +17,7 @@ import {
   Ticket,
   X,
 } from "lucide-react";
-import { parseScannedBoothQrUrl } from "@/lib/booth-qr-parse";
+import { parseScannedQrUrl } from "@/lib/booth-qr-parse";
 import {
   clearActivePass,
   readActivePass,
@@ -25,7 +25,7 @@ import {
   type ActivePass,
 } from "@/lib/pass-storage";
 import { cn } from "@/lib/utils";
-import { BOOTH_TARGET, PASS_CODE_REGEX } from "@/lib/validation";
+import { BOOTH_TARGET, PASS_CODE_REGEX, visitDayLabel } from "@/lib/validation";
 
 export type BoothScanResponse = {
   recorded: boolean;
@@ -35,6 +35,15 @@ export type BoothScanResponse = {
   visitedCount: number;
   completed: boolean;
   visits: Array<{ slug: string; name: string; createdAt: string }>;
+};
+
+type ProjectorCheckInResponse = {
+  recorded: boolean;
+  alreadyCheckedIn: boolean;
+  sessionDay: string;
+  classLabel: string;
+  fullName: string;
+  origin: string;
 };
 
 export function BoothQrScanner({
@@ -69,6 +78,7 @@ export function BoothQrScanner({
 
   const [submitting, setSubmitting] = useState(false);
   const [scanResult, setScanResult] = useState<BoothScanResponse | null>(null);
+  const [projectorResult, setProjectorResult] = useState<ProjectorCheckInResponse | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -124,7 +134,7 @@ export function BoothQrScanner({
 
   const handleDecodedQr = useCallback(
     async (rawText: string, passToUse: ActivePass) => {
-      const parsed = parseScannedBoothQrUrl(rawText);
+      const parsed = parseScannedQrUrl(rawText);
       if (!parsed.valid) {
         stopCamera();
         setCameraState("idle");
@@ -146,6 +156,39 @@ export function BoothQrScanner({
       }
 
       try {
+        if (parsed.kind === "projector") {
+          const res = await fetch("/api/proyektor/checkin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              passCode: passToUse.passCode,
+              sessionDay: parsed.sessionDay,
+              classLabel: parsed.classLabel,
+              token: parsed.token,
+            }),
+          });
+          const payload = (await res.json()) as Partial<ProjectorCheckInResponse> & {
+            error?: string;
+          };
+          if (!res.ok) {
+            if (res.status === 404) {
+              clearActivePass();
+              setActivePass(null);
+            }
+            setScanError(payload.error || "Gagal mencatat presensi proyektor.");
+            return;
+          }
+          setProjectorResult({
+            recorded: Boolean(payload.recorded),
+            alreadyCheckedIn: Boolean(payload.alreadyCheckedIn),
+            sessionDay: payload.sessionDay || parsed.sessionDay,
+            classLabel: payload.classLabel || parsed.classLabel,
+            fullName: payload.fullName || passToUse.fullName,
+            origin: payload.origin || passToUse.origin,
+          });
+          return;
+        }
+
         const res = await fetch("/api/booth", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -191,6 +234,7 @@ export function BoothQrScanner({
     if (!activePass) return;
     stopCamera();
     setScanResult(null);
+    setProjectorResult(null);
     setScanError(null);
     setCameraError(null);
 
@@ -472,7 +516,7 @@ export function BoothQrScanner({
       </div>
 
       {/* Area Kamera Viewfinder */}
-      {!scanResult && !submitting && !scanError ? (
+      {!scanResult && !projectorResult && !submitting && !scanError ? (
         <div className="relative overflow-hidden rounded-xl border border-line/30 bg-ink aspect-[4/3] sm:aspect-video">
           <video
             ref={videoRef}
@@ -651,6 +695,58 @@ export function BoothQrScanner({
             >
               <Camera className="h-4 w-4" />
               <span>Scan Booth Berikutnya</span>
+            </button>
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[44px] px-4 py-2 rounded-md border border-line bg-white hover:bg-cream text-xs sm:text-sm font-semibold text-ink"
+              >
+                Lihat E-Pass
+              </button>
+            ) : (
+              <Link
+                href="/presensi"
+                className="min-h-[44px] px-4 py-2 rounded-md border border-line bg-white hover:bg-cream text-xs sm:text-sm font-semibold text-ink inline-flex items-center"
+              >
+                Lihat E-Pass Saya →
+              </Link>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Sukses Scan QR Proyektor Kelas */}
+      {projectorResult && !submitting ? (
+        <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50/50 p-5 space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="font-display text-lg font-bold text-ink">
+                {projectorResult.alreadyCheckedIn
+                  ? "Kehadiran Sesi Ini Sudah Tercatat"
+                  : "Presensi Proyektor Terverifikasi!"}
+              </h3>
+              <p className="text-xs sm:text-sm text-ink-muted mt-0.5">
+                <strong className="text-ink">{projectorResult.fullName}</strong> tercatat{" "}
+                <strong className="text-ink">
+                  Hadir · {visitDayLabel(projectorResult.sessionDay)}
+                </strong>
+                {projectorResult.classLabel ? ` (${projectorResult.classLabel})` : ""}.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => void startCamera()}
+              className="min-h-[44px] px-4 py-2 rounded-md bg-ink hover:bg-ink-soft text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+            >
+              <Camera className="h-4 w-4" />
+              <span>Scan QR Booth</span>
             </button>
             {onClose ? (
               <button

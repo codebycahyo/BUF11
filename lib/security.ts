@@ -7,6 +7,7 @@ import type { ProposalTypeId } from "@/lib/validation";
 const PASS_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const PANITIA_COOKIE_NAME = "buf_panitia_session";
 export const BOOTH_COOKIE_NAME = "buf_booth_session";
+export const PROJECTOR_COOKIE_NAME = "buf_proyektor_session";
 export const BOOTH_ROTATE_SECONDS = 60;
 
 function sha256(input: string): Buffer {
@@ -152,20 +153,15 @@ export function getBoothWindowSecondsRemaining(nowMs = Date.now()): number {
   return BOOTH_ROTATE_SECONDS - secInWindow;
 }
 
-function signBoothWindowHmac(slug: string, windowIndex: number): string {
+function signWindowedHmac(subject: string, windowIndex: number): string {
   return createHmac("sha256", getBoothSecret())
-    .update(`booth-live:${slug.toLowerCase()}:${windowIndex}`)
+    .update(`${subject}:${windowIndex}`)
     .digest("hex")
     .slice(0, 12);
 }
 
-export function signLiveBoothToken(slug: string, windowIndex = getBoothTimeWindow()): string {
-  const hmac = signBoothWindowHmac(slug, windowIndex);
-  return `${windowIndex.toString(36)}-${hmac}`;
-}
-
-export function verifyLiveBoothToken(
-  slug: string,
+function verifyWindowedToken(
+  subject: string,
   candidate: string,
   nowMs = Date.now()
 ): { valid: boolean; expired: boolean } {
@@ -178,7 +174,7 @@ export function verifyLiveBoothToken(
     return { valid: false, expired: false };
   }
 
-  const expectedHmac = Buffer.from(signBoothWindowHmac(slug, windowIndex), "utf8");
+  const expectedHmac = Buffer.from(signWindowedHmac(subject, windowIndex), "utf8");
   const actualHmac = Buffer.from(candidateHmac, "utf8");
   const hmacValid =
     expectedHmac.length === actualHmac.length && timingSafeEqual(expectedHmac, actualHmac);
@@ -186,12 +182,107 @@ export function verifyLiveBoothToken(
   if (!hmacValid) return { valid: false, expired: false };
 
   const currentWindow = getBoothTimeWindow(nowMs);
-  // Grace window: terima menit berjalan + 1 menit sebelumnya (efektif ±60-120 detik)
   if (windowIndex === currentWindow || windowIndex === currentWindow - 1) {
     return { valid: true, expired: false };
   }
 
   return { valid: false, expired: windowIndex < currentWindow - 1 };
+}
+
+export function signLiveBoothToken(slug: string, windowIndex = getBoothTimeWindow()): string {
+  const subject = `booth-live:${slug.toLowerCase()}`;
+  return `${windowIndex.toString(36)}-${signWindowedHmac(subject, windowIndex)}`;
+}
+
+export function verifyLiveBoothToken(
+  slug: string,
+  candidate: string,
+  nowMs = Date.now()
+): { valid: boolean; expired: boolean } {
+  return verifyWindowedToken(`booth-live:${slug.toLowerCase()}`, candidate, nowMs);
+}
+
+function projectorTokenSubject(sessionDay: string, classLabel: string): string {
+  return `projector-live:${sessionDay.toLowerCase()}:${classLabel.trim().toLowerCase()}`;
+}
+
+export function signLiveProjectorToken(
+  sessionDay: string,
+  classLabel = "",
+  windowIndex = getBoothTimeWindow()
+): string {
+  const subject = projectorTokenSubject(sessionDay, classLabel);
+  return `${windowIndex.toString(36)}-${signWindowedHmac(subject, windowIndex)}`;
+}
+
+export function verifyLiveProjectorToken(
+  sessionDay: string,
+  classLabel: string,
+  candidate: string,
+  nowMs = Date.now()
+): { valid: boolean; expired: boolean } {
+  return verifyWindowedToken(projectorTokenSubject(sessionDay, classLabel), candidate, nowMs);
+}
+
+export function deriveProjectorPin(): string {
+  const explicit = process.env.PJ_KELAS_PIN?.trim().toUpperCase();
+  if (explicit && explicit.length >= 6) return explicit;
+  const digest = createHmac("sha256", getBoothSecret())
+    .update("buf11-pj-kelas-pin")
+    .digest();
+  let code = "PJ-";
+  for (let i = 0; i < 6; i += 1) {
+    code += PASS_ALPHABET[digest[i] % PASS_ALPHABET.length];
+  }
+  return code;
+}
+
+export function verifyProjectorPin(candidate: string): boolean {
+  const trimmed = candidate.trim().toUpperCase();
+  if (!trimmed) return false;
+  const expected = sha256(deriveProjectorPin());
+  const actual = sha256(trimmed);
+  return timingSafeEqual(actual, expected);
+}
+
+export function createProjectorSessionToken(ttlSeconds = 60 * 60 * 14): string {
+  const secret = getSessionSecret() || getBoothSecret();
+  const payload = Buffer.from(
+    JSON.stringify({
+      role: "pj_kelas",
+      exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+    })
+  ).toString("base64url");
+  const sig = createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyProjectorSessionToken(token: string | undefined | null): boolean {
+  if (!token) return false;
+  const secret = getSessionSecret() || getBoothSecret();
+
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return false;
+
+  const expectedSig = createHmac("sha256", secret).update(payload).digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !timingSafeEqual(sigBuf, expectedBuf)) {
+    return false;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      role?: string;
+      exp?: number;
+    };
+    if (parsed.role !== "pj_kelas" || typeof parsed.exp !== "number") return false;
+    return parsed.exp > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
 }
 
 export function deriveBoothPin(slug: string): string {

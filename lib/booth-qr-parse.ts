@@ -1,10 +1,18 @@
 import { getUniversity } from "@/data/universities";
+import { PROJECTOR_DAYS, type ProjectorDayId } from "@/lib/validation";
 
-export type ParsedBoothQr =
-  | { valid: true; slug: string; campusName: string; token: string }
+export type ParsedScannedQr =
+  | { kind: "booth"; valid: true; slug: string; campusName: string; token: string }
+  | {
+      kind: "projector";
+      valid: true;
+      sessionDay: ProjectorDayId;
+      classLabel: string;
+      token: string;
+    }
   | { valid: false; reason: string };
 
-export function parseScannedBoothQrUrl(rawText: string): ParsedBoothQr {
+export function parseScannedQrUrl(rawText: string): ParsedScannedQr {
   const trimmed = rawText.trim();
   if (!trimmed) {
     return { valid: false, reason: "QR tidak terbaca." };
@@ -19,7 +27,7 @@ export function parseScannedBoothQrUrl(rawText: string): ParsedBoothQr {
     return {
       valid: false,
       reason:
-        "QR ini bukan tautan stand BUF #11. Arahkan kamera ke Live QR resmi di layar booth kampus.",
+        "QR ini bukan tautan resmi BUF #11. Arahkan kamera ke Live QR booth kampus atau proyektor kelas.",
     };
   }
 
@@ -35,16 +43,49 @@ export function parseScannedBoothQrUrl(rawText: string): ParsedBoothQr {
     return {
       valid: false,
       reason:
-        "QR berasal dari situs luar BUF #11. Pindai Live QR resmi yang tampil di layar meja booth.",
+        "QR berasal dari situs luar BUF #11. Pindai Live QR resmi BUF #11.",
     };
   }
 
-  const match = /^\/directory\/([a-z0-9-]+)\/?$/i.exec(parsedUrl.pathname);
+  const path = parsedUrl.pathname.replace(/\/+$/, "") || "/";
+
+  // 1. Cek QR Proyektor Kelas (/presensi?sesi=...&pt=...)
+  if (path === "/presensi" || path === "/register") {
+    const sesi = (parsedUrl.searchParams.get("sesi") || "").trim().toLowerCase();
+    const pt = (parsedUrl.searchParams.get("pt") || "").trim().toLowerCase();
+    const kelas = (parsedUrl.searchParams.get("kelas") || "").trim().slice(0, 80);
+
+    if (!pt || !PROJECTOR_DAYS.includes(sesi as ProjectorDayId)) {
+      return {
+        valid: false,
+        reason:
+          "QR ini menuju halaman presensi umum, bukan QR Live Proyektor PJ Kelas.",
+      };
+    }
+
+    if (!/^[0-9a-z]{4,10}-[a-f0-9]{12}$/.test(pt)) {
+      return {
+        valid: false,
+        reason: "Format token QR proyektor tidak valid. Bidik ulang QR di proyektor.",
+      };
+    }
+
+    return {
+      kind: "projector",
+      valid: true,
+      sessionDay: sesi as ProjectorDayId,
+      classLabel: kelas,
+      token: pt,
+    };
+  }
+
+  // 2. Cek QR Booth Kampus (/directory/<slug>?booth=...)
+  const match = /^\/directory\/([a-z0-9-]+)$/i.exec(path);
   if (!match) {
     return {
       valid: false,
       reason:
-        "QR ini mengarah ke halaman lain, bukan QR stempel booth. Pindai Live QR di meja stand kampus.",
+        "QR ini bukan QR stempel booth maupun QR proyektor presensi.",
     };
   }
 
@@ -62,7 +103,7 @@ export function parseScannedBoothQrUrl(rawText: string): ParsedBoothQr {
     return {
       valid: false,
       reason:
-        "QR tidak memuat token check-in booth. Pindai Live QR dari Portal Kepala Booth kampus tersebut.",
+        "QR tidak memuat token check-in booth. Pindai Live QR dari layar stand kampus.",
     };
   }
 
@@ -82,6 +123,7 @@ export function parseScannedBoothQrUrl(rawText: string): ParsedBoothQr {
   }
 
   return {
+    kind: "booth",
     valid: true,
     slug: uni.slug,
     campusName: uni.name,

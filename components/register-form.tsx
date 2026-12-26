@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ArrowRight, Copy, Check, ShieldCheck, Ticket, Stamp, ScanLine } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { CheckCircle2, ArrowRight, Copy, Check, ShieldCheck, Ticket, Stamp, ScanLine, Lock } from "lucide-react";
 import { site } from "@/lib/site";
 import {
   buildPanitiaMessage,
@@ -44,10 +45,18 @@ type BoothProgress = {
 type CopyKind = "pass" | "message" | "phone" | null;
 
 export function RegisterForm() {
+  const searchParams = useSearchParams();
+  const rawSesi = (searchParams.get("sesi") || "").trim().toLowerCase();
+  const projectorSessionDay =
+    rawSesi === "hari-1" || rawSesi === "hari-2" ? rawSesi : null;
+  const projectorToken = (searchParams.get("pt") || "").trim().toLowerCase();
+  const projectorClass = (searchParams.get("kelas") || "").trim().slice(0, 80);
+  const hasProjectorParams = Boolean(projectorSessionDay && projectorToken);
+
   const [role, setRole] = useState<(typeof ATTENDANCE_ROLES)[number]>(ATTENDANCE_ROLES[0]);
-  const [visitDay, setVisitDay] = useState<VisitDayId>("hari-1");
+  const [visitDay, setVisitDay] = useState<VisitDayId>(projectorSessionDay ?? "hari-1");
   const [fullName, setFullName] = useState("");
-  const [origin, setOrigin] = useState("");
+  const [origin, setOrigin] = useState(projectorClass);
   const [phone, setPhone] = useState("");
   const [interest, setInterest] = useState("");
   const [companyWebsite, setCompanyWebsite] = useState("");
@@ -55,12 +64,25 @@ export function RegisterForm() {
 
   const [submittedPass, setSubmittedPass] = useState<SubmittedPass | null>(null);
   const [boothProgress, setBoothProgress] = useState<BoothProgress | null>(null);
+  const [projectorBanner, setProjectorBanner] = useState<{
+    ok: boolean;
+    msg: string;
+  } | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [copied, setCopied] = useState<CopyKind>(null);
   const [liveTotal, setLiveTotal] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (projectorSessionDay) {
+      setVisitDay(projectorSessionDay);
+    }
+    if (projectorClass) {
+      setOrigin((prev) => (prev.trim() ? prev : projectorClass));
+    }
+  }, [projectorSessionDay, projectorClass]);
 
   useEffect(() => {
     setFormOpenedAt(Date.now());
@@ -77,6 +99,57 @@ export function RegisterForm() {
       })
       .catch(() => {});
   }, []);
+
+  // Jika pengguna yang sudah punya E-Pass scan QR Proyektor (?sesi=...&pt=...), otomatis check-in hari itu
+  useEffect(() => {
+    if (!hasProjectorParams || !projectorSessionDay || !projectorToken) return;
+    const saved = readActivePass();
+    if (!saved) return;
+
+    let cancelled = false;
+    fetch("/api/proyektor/checkin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        passCode: saved.passCode,
+        sessionDay: projectorSessionDay,
+        classLabel: projectorClass,
+        token: projectorToken,
+      }),
+    })
+      .then(async (res) => {
+        const data = (await res.json()) as {
+          recorded?: boolean;
+          alreadyCheckedIn?: boolean;
+          fullName?: string;
+          error?: string;
+        };
+        if (cancelled) return;
+        if (!res.ok) {
+          if (res.status === 404) {
+            clearActivePass();
+            setSubmittedPass(null);
+            return;
+          }
+          setProjectorBanner({
+            ok: false,
+            msg: data.error || "QR Proyektor gagal diverifikasi.",
+          });
+          return;
+        }
+        setProjectorBanner({
+          ok: true,
+          msg: data.alreadyCheckedIn
+            ? `Kehadiran ${visitDayLabel(projectorSessionDay)} sudah tercatat di E-Pass kamu.`
+            : `Kehadiran ${visitDayLabel(projectorSessionDay)} berhasil diverifikasi dari QR Proyektor${projectorClass ? ` (${projectorClass})` : ""}!`,
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasProjectorParams, projectorSessionDay, projectorClass, projectorToken]);
 
   useEffect(() => {
     const code = submittedPass?.passCode;
@@ -167,12 +240,17 @@ export function RegisterForm() {
           visitDay,
           phone: trimmedPhone,
           interest: interest.trim(),
+          projectorToken: hasProjectorParams ? projectorToken : "",
+          projectorClass: hasProjectorParams ? projectorClass : "",
           companyWebsite,
           formOpenedAt,
         }),
       });
 
-      const payload = (await res.json()) as Partial<SubmittedPass> & { error?: string };
+      const payload = (await res.json()) as Partial<SubmittedPass> & {
+        verifiedProjectorDay?: string | null;
+        error?: string;
+      };
 
       if (!res.ok) {
         setServerError(payload.error || "Gagal menyimpan presensi. Silakan coba lagi.");
@@ -189,6 +267,12 @@ export function RegisterForm() {
         createdAt: payload.createdAt || new Date().toISOString(),
       };
       saveActivePass(nextPass);
+      if (payload.verifiedProjectorDay) {
+        setProjectorBanner({
+          ok: true,
+          msg: `Presensi & kehadiran ${visitDayLabel(payload.verifiedProjectorDay)} terverifikasi otomatis dari QR Proyektor${projectorClass ? ` (${projectorClass})` : ""}!`,
+        });
+      }
       setSubmittedPass(nextPass);
       setLiveTotal((prev) => (typeof prev === "number" ? prev + 1 : null));
     } catch {
@@ -201,6 +285,7 @@ export function RegisterForm() {
   function resetForAnother() {
     clearActivePass();
     setScannerOpen(false);
+    setProjectorBanner(null);
     setSubmittedPass(null);
     setBoothProgress(null);
     setFullName("");
@@ -231,6 +316,20 @@ export function RegisterForm() {
             Simpan atau tangkap layar kartu ini untuk ditunjukkan ke panitia di meja registrasi / photobooth.
           </p>
         </div>
+
+        {projectorBanner ? (
+          <div
+            role="status"
+            className={cn(
+              "mt-5 rounded-lg border px-4 py-3 text-xs sm:text-sm font-semibold text-center",
+              projectorBanner.ok
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                : "border-red-200 bg-red-50 text-red-800"
+            )}
+          >
+            {projectorBanner.msg}
+          </div>
+        ) : null}
 
         <div className="mt-6 rounded-lg border border-line/30 bg-cream/50 p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-6">
           <div className="shrink-0 flex flex-col items-center">
@@ -440,6 +539,21 @@ export function RegisterForm() {
         Data tercatat aman ke database panitia BUF #11 dan langsung menghasilkan Bukti Hadir Digital.
       </p>
 
+      {hasProjectorParams && projectorSessionDay ? (
+        <div className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs sm:text-sm text-emerald-900 flex items-start gap-2.5">
+          <Lock className="h-4 w-4 shrink-0 mt-0.5 text-emerald-700" aria-hidden />
+          <div>
+            <p className="font-semibold">
+              Terhubung dari QR Proyektor · {visitDayLabel(projectorSessionDay)}
+              {projectorClass ? ` (${projectorClass})` : ""}
+            </p>
+            <p className="text-xs text-emerald-800 mt-0.5">
+              Hari kehadiran terkunci sesuai sesi proyektor dan status hadir langsung terverifikasi setelah simpan.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
       {/* Honeypot anti-bot tersembunyi */}
       <div className="sr-only" aria-hidden="true">
         <label htmlFor="reg-company-website">Jangan diisi</label>
@@ -567,24 +681,36 @@ export function RegisterForm() {
       </fieldset>
 
       <fieldset className="mt-6">
-        <legend className="text-sm font-semibold text-ink mb-2">Hari kehadiran</legend>
+        <legend className="text-sm font-semibold text-ink mb-2">
+          Hari kehadiran
+          {hasProjectorParams ? (
+            <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
+              <Lock className="h-3 w-3" aria-hidden /> Terkunci QR Proyektor
+            </span>
+          ) : null}
+        </legend>
         <div className="grid gap-2 sm:grid-cols-3">
-          {VISIT_DAYS.map((day) => (
-            <button
-              type="button"
-              key={day.id}
-              onClick={() => setVisitDay(day.id)}
-              aria-pressed={visitDay === day.id}
-              className={cn(
-                "min-h-[44px] rounded-md border-2 px-3 py-2 text-xs font-semibold transition-colors focus-ring text-left",
-                visitDay === day.id
-                  ? "border-line bg-ink text-white"
-                  : "border-line/30 bg-cream/40 text-ink hover:border-ink/40"
-              )}
-            >
-              {day.label}
-            </button>
-          ))}
+          {VISIT_DAYS.map((day) => {
+            const lockedOut = hasProjectorParams && day.id !== projectorSessionDay;
+            return (
+              <button
+                type="button"
+                key={day.id}
+                disabled={lockedOut}
+                onClick={() => setVisitDay(day.id)}
+                aria-pressed={visitDay === day.id}
+                className={cn(
+                  "min-h-[44px] rounded-md border-2 px-3 py-2 text-xs font-semibold transition-colors focus-ring text-left",
+                  visitDay === day.id
+                    ? "border-line bg-ink text-white"
+                    : "border-line/30 bg-cream/40 text-ink hover:border-ink/40",
+                  lockedOut && "opacity-40 cursor-not-allowed hover:border-line/30"
+                )}
+              >
+                {day.label}
+              </button>
+            );
+          })}
         </div>
       </fieldset>
 

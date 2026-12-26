@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, MapPin, Users } from "lucide-react";
@@ -36,7 +37,15 @@ export default function RegisterPage() {
               id="form-konfirmasi"
               className="lg:col-span-7 order-1 lg:order-2 scroll-mt-28"
             >
-              <RegisterForm />
+              <Suspense
+                fallback={
+                  <div className="rounded-lg border border-line bg-white p-10 text-center text-sm text-ink-muted">
+                    Memuat formulir presensi…
+                  </div>
+                }
+              >
+                <RegisterForm />
+              </Suspense>
             </div>
 
             <aside className="lg:col-span-5 order-2 lg:order-1 space-y-4">

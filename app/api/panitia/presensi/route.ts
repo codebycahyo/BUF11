@@ -1,7 +1,12 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
 import { syncToGoogleSheets } from "@/lib/google-sheets";
-import { PANITIA_COOKIE_NAME, verifyPanitiaSessionToken } from "@/lib/security";
+import {
+  PANITIA_COOKIE_NAME,
+  deriveProjectorPin,
+  verifyPanitiaSessionToken,
+} from "@/lib/security";
+import { site } from "@/lib/site";
 import { BOOTH_TARGET, panitiaCheckInSchema, panitiaDeleteRecordSchema, sanitizePlainText } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -115,6 +120,8 @@ export async function GET(req: NextRequest) {
         stats,
         attendances: attendanceRows,
         proposals: proposalRows,
+        projectorPin: deriveProjectorPin(),
+        projectorUrl: `${site.url}/proyektor`,
       },
       { headers: { "Cache-Control": "private, no-store" } }
     );
@@ -235,6 +242,10 @@ export async function DELETE(req: NextRequest) {
         (await sql`
           WITH deleted_visits AS (
             DELETE FROM buf_booth_visits
+            WHERE pass_code = ${passCode}
+          ),
+          deleted_sessions AS (
+            DELETE FROM buf_session_checkins
             WHERE pass_code = ${passCode}
           )
           DELETE FROM buf_attendances

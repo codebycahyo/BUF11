@@ -87,8 +87,42 @@ export const attendanceSchema = z.object({
       "Nomor WhatsApp harus berisi 9–16 digit angka."
     ),
   interest: optionalTextField(120, "Kampus / jurusan minat"),
+  projectorToken: z
+    .string()
+    .optional()
+    .default("")
+    .transform((v) => sanitizePlainText(v).toLowerCase()),
+  projectorClass: optionalTextField(80, "Nama kelas proyektor"),
   companyWebsite: z.string().optional().default(""),
   formOpenedAt: z.number().finite().optional(),
+});
+
+export const PROJECTOR_DAYS = ["hari-1", "hari-2"] as const;
+export type ProjectorDayId = (typeof PROJECTOR_DAYS)[number];
+
+export const projectorAuthSchema = z.object({
+  pin: z
+    .string()
+    .transform((v) => sanitizePlainText(v).toUpperCase())
+    .refine((v) => v.length >= 6 && v.length <= 32, "Masukkan PIN PJ Kelas dengan benar."),
+});
+
+export const projectorCheckInSchema = z.object({
+  passCode: z
+    .string()
+    .transform((v) => sanitizePlainText(v).toUpperCase())
+    .refine((v) => PASS_CODE_REGEX.test(v), "Format kode hadir harus seperti BUF11-XXXXXX."),
+  sessionDay: z.enum(PROJECTOR_DAYS, {
+    error: "Sesi hari proyektor tidak valid.",
+  }),
+  classLabel: optionalTextField(80, "Nama kelas"),
+  token: z
+    .string()
+    .transform((v) => sanitizePlainText(v).toLowerCase())
+    .refine(
+      (v) => /^[0-9a-z]{4,10}-[a-f0-9]{12}$/.test(v),
+      "Token QR proyektor tidak valid."
+    ),
 });
 
 export const proposalLeadSchema = z.object({
