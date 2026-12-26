@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import type { NextRequest } from "next/server";
+import type { NextRequest, NextResponse } from "next/server";
 import { universities } from "@/data/universities";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
 import type { ProposalTypeId } from "@/lib/validation";
@@ -8,6 +8,7 @@ const PASS_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const PANITIA_COOKIE_NAME = "buf_panitia_session";
 export const BOOTH_COOKIE_NAME = "buf_booth_session";
 export const PROJECTOR_COOKIE_NAME = "buf_proyektor_session";
+export const DEVICE_COOKIE_NAME = "buf_device_id";
 export const BOOTH_ROTATE_SECONDS = 60;
 
 function sha256(input: string): Buffer {
@@ -369,13 +370,65 @@ export function generatePassCode(): string {
   return code;
 }
 
-export function buildAttendanceDedupeKey(
-  fullName: string,
-  origin: string,
-  visitDay: string
-): string {
-  const canonical = `${fullName.toLowerCase()}|${origin.toLowerCase()}|${visitDay.toLowerCase()}`;
+export function buildAttendanceDedupeKey(fullName: string, origin: string): string {
+  const canonical = `${fullName.trim().toLowerCase()}|${origin.trim().toLowerCase()}`;
   return createHash("sha256").update(canonical, "utf8").digest("hex");
+}
+
+function signDeviceId(deviceId: string): string {
+  return createHmac("sha256", getBoothSecret())
+    .update(`device:${deviceId}`)
+    .digest("base64url")
+    .slice(0, 24);
+}
+
+function verifyDeviceCookie(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const parts = raw.split(".");
+  if (parts.length !== 2) return null;
+  const [deviceId, sig] = parts;
+  if (!/^[a-f0-9]{32}$/.test(deviceId) || !sig) return null;
+  const expected = signDeviceId(deviceId);
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  return deviceId;
+}
+
+export function resolveOrCreateDeviceId(req: NextRequest): {
+  deviceId: string;
+  deviceHash: string;
+  cookieValue: string;
+  isNew: boolean;
+} {
+  const existingCookie = req.cookies.get(DEVICE_COOKIE_NAME)?.value;
+  const verifiedId = verifyDeviceCookie(existingCookie);
+  if (verifiedId && existingCookie) {
+    return {
+      deviceId: verifiedId,
+      deviceHash: createHash("sha256").update(verifiedId, "utf8").digest("hex"),
+      cookieValue: existingCookie,
+      isNew: false,
+    };
+  }
+  const deviceId = randomBytes(16).toString("hex");
+  const cookieValue = `${deviceId}.${signDeviceId(deviceId)}`;
+  return {
+    deviceId,
+    deviceHash: createHash("sha256").update(deviceId, "utf8").digest("hex"),
+    cookieValue,
+    isNew: true,
+  };
+}
+
+export function attachDeviceCookie(res: NextResponse, cookieValue: string): void {
+  res.cookies.set(DEVICE_COOKIE_NAME, cookieValue, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
 }
 
 export function buildGuestbookDedupeKey(message: string): string {

@@ -464,7 +464,7 @@ export function ProjectorPortal() {
             {activeClass ? ` · ${activeClass}` : ""}
           </span>
           <p className="mt-2 text-xs text-ink-muted max-w-xs">
-            Tampilkan mode layar penuh ke proyektor LCD. Siswa baru otomatis tercatat hadir; siswa lama yang scan lagi di Hari 2 otomatis terverifikasi tanpa isi ulang.
+            Tampilkan mode layar penuh ke proyektor LCD. Siswa cukup membuat E-Pass 1x lalu scan QR ini untuk konfirmasi hadir Hari 1 &amp; Hari 2 (1 HP = 1 check-in per hari).
           </p>
 
           <div className="my-5 rounded-xl border border-line/30 bg-cream/35 p-4">

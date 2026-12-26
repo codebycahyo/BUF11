@@ -37,23 +37,28 @@ export type BoothScanResponse = {
   visits: Array<{ slug: string; name: string; createdAt: string }>;
 };
 
-type ProjectorCheckInResponse = {
+export type ProjectorCheckInResponse = {
   recorded: boolean;
   alreadyCheckedIn: boolean;
   sessionDay: string;
   classLabel: string;
   fullName: string;
   origin: string;
+  role?: string;
+  visitDay?: string;
+  checkedInDays?: string[];
 };
 
 export function BoothQrScanner({
   passCode: propPassCode,
   onVisitRecorded,
+  onProjectorCheckedIn,
   onClose,
   autoStart = true,
 }: {
   passCode?: string | null;
   onVisitRecorded?: (result: BoothScanResponse) => void;
+  onProjectorCheckedIn?: (result: ProjectorCheckInResponse) => void;
   onClose?: () => void;
   autoStart?: boolean;
 }) {
@@ -65,9 +70,14 @@ export function BoothQrScanner({
   const mountedRef = useRef(true);
   const onVisitRecordedRef = useRef(onVisitRecorded);
   onVisitRecordedRef.current = onVisitRecorded;
+  const onProjectorCheckedInRef = useRef(onProjectorCheckedIn);
+  onProjectorCheckedInRef.current = onProjectorCheckedIn;
 
   const [activePass, setActivePass] = useState<ActivePass | null>(null);
+  const [recoverMode, setRecoverMode] = useState<"code" | "name">("code");
   const [manualCode, setManualCode] = useState("");
+  const [recoverName, setRecoverName] = useState("");
+  const [recoverOrigin, setRecoverOrigin] = useState("");
   const [passReady, setPassReady] = useState(false);
 
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
@@ -92,7 +102,8 @@ export function BoothQrScanner({
           fullName: "Peserta BUF #11",
           origin: "",
           role: "",
-          visitDay: "hari-1",
+          visitDay: "belum",
+          checkedIn: false,
           createdAt: "",
         });
       }
@@ -178,14 +189,32 @@ export function BoothQrScanner({
             setScanError(payload.error || "Gagal mencatat presensi proyektor.");
             return;
           }
-          setProjectorResult({
+          const resultObj: ProjectorCheckInResponse = {
             recorded: Boolean(payload.recorded),
             alreadyCheckedIn: Boolean(payload.alreadyCheckedIn),
             sessionDay: payload.sessionDay || parsed.sessionDay,
             classLabel: payload.classLabel || parsed.classLabel,
             fullName: payload.fullName || passToUse.fullName,
             origin: payload.origin || passToUse.origin,
-          });
+            role: payload.role || passToUse.role,
+            visitDay: payload.visitDay || parsed.sessionDay,
+            checkedInDays: Array.isArray(payload.checkedInDays)
+              ? payload.checkedInDays
+              : passToUse.checkedInDays,
+          };
+          const updatedPass: ActivePass = {
+            ...passToUse,
+            fullName: resultObj.fullName,
+            origin: resultObj.origin,
+            role: resultObj.role || passToUse.role,
+            visitDay: resultObj.visitDay || passToUse.visitDay,
+            checkedIn: true,
+            checkedInDays: resultObj.checkedInDays,
+          };
+          saveActivePass(updatedPass);
+          setActivePass(updatedPass);
+          setProjectorResult(resultObj);
+          onProjectorCheckedInRef.current?.(resultObj);
           return;
         }
 
@@ -361,41 +390,58 @@ export function BoothQrScanner({
     }
   }
 
-  async function handleSaveManualCode(e: React.FormEvent) {
+  async function handleRecoverPass(e: React.FormEvent) {
     e.preventDefault();
-    const normalized = manualCode.trim().toUpperCase();
-    if (!PASS_CODE_REGEX.test(normalized)) {
-      setScanError("Format Kode Hadir harus seperti BUF11-7F3K2A.");
+    if (recoverMode === "code") {
+      const normalized = manualCode.trim().toUpperCase();
+      if (!PASS_CODE_REGEX.test(normalized)) {
+        setScanError("Format Kode E-Pass harus seperti BUF11-7F3K2A.");
+        return;
+      }
+    } else if (recoverName.trim().length < 2 || recoverOrigin.trim().length < 2) {
+      setScanError("Masukkan Nama Lengkap dan Kelas/Asal sama seperti saat mendaftar.");
       return;
     }
 
     setScanError(null);
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/booth?passCode=${encodeURIComponent(normalized)}`, {
-        cache: "no-store",
+      const res = await fetch("/api/presensi/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          recoverMode === "code"
+            ? { mode: "code", passCode: manualCode.trim().toUpperCase() }
+            : {
+                mode: "name",
+                fullName: recoverName.trim(),
+                origin: recoverOrigin.trim(),
+              }
+        ),
       });
-      const data = (await res.json()) as { exists?: boolean; error?: string };
-      if (!res.ok || !data.exists) {
+      const data = (await res.json()) as Partial<ActivePass> & { error?: string };
+      if (!res.ok || !data.passCode) {
         setScanError(
           data.error ||
-            "Kode hadir tidak ditemukan. Isi presensi terlebih dahulu di halaman /presensi."
+            "E-Pass tidak ditemukan. Buat E-Pass terlebih dahulu di halaman /presensi."
         );
         return;
       }
 
       const nextPass: ActivePass = {
-        passCode: normalized,
-        fullName: "Peserta Terdaftar",
-        origin: "BUF #11",
-        role: "",
-        visitDay: "hari-1",
-        createdAt: "",
+        passCode: data.passCode,
+        fullName: data.fullName || "Peserta BUF #11",
+        origin: data.origin || "",
+        role: data.role || "",
+        visitDay: data.visitDay || "belum",
+        checkedIn: Boolean(data.checkedIn),
+        checkedInDays: Array.isArray(data.checkedInDays) ? data.checkedInDays : [],
+        createdAt: data.createdAt || "",
       };
       saveActivePass(nextPass);
       setActivePass(nextPass);
     } catch {
-      setScanError("Gagal memverifikasi Kode Hadir.");
+      setScanError("Gagal memulihkan E-Pass. Periksa koneksi internet.");
     } finally {
       setSubmitting(false);
     }
@@ -423,7 +469,7 @@ export function BoothQrScanner({
               Aktifkan E-Pass Kamu Terlebih Dahulu
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Supaya stempel booth tercatat ke namamu, isi presensi 1x atau masukkan Kode Hadir jika sudah mendaftar di perangkat lain.
+              Supaya kehadiran proyektor &amp; stempel booth tercatat ke namamu, buat E-Pass 1x atau pulihkan E-Pass yang sudah ada.
             </p>
           </div>
           {onClose ? (
@@ -450,32 +496,91 @@ export function BoothQrScanner({
             onClick={onClose}
             className="min-h-[46px] px-5 py-2.5 rounded-md bg-ink hover:bg-ink-soft text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
           >
-            <span>Isi Presensi Sekarang (30 Detik)</span>
+            <span>Buat E-Pass Sekarang (30 Detik)</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <form onSubmit={handleSaveManualCode} className="pt-4 border-t border-line/20 space-y-2.5">
-          <label htmlFor="scanner-pass-code" className="block text-xs font-semibold text-ink">
-            Sudah punya Kode Hadir? Masukkan untuk langsung aktifkan kamera:
-          </label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              id="scanner-pass-code"
-              type="text"
-              value={manualCode}
-              onChange={(e) => setManualCode(e.target.value.toUpperCase())}
-              placeholder="Contoh: BUF11-7F3K2A"
-              className="h-11 flex-1 rounded-md border border-line/35 bg-cream/30 px-3.5 text-sm font-mono uppercase text-ink focus:border-ink focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={submitting || !manualCode.trim()}
-              className="min-h-[44px] px-4 py-2 rounded-md border border-line bg-cream hover:bg-white text-xs sm:text-sm font-semibold text-ink disabled:opacity-50"
-            >
-              {submitting ? "Memeriksa…" : "Aktifkan Scanner"}
-            </button>
+        <form onSubmit={handleRecoverPass} className="pt-4 border-t border-line/20 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-ink">
+              Sudah pernah daftar / ke-logout? Pulihkan E-Pass:
+            </span>
+            <div className="inline-flex rounded-md border border-line/25 bg-cream/40 p-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoverMode("code");
+                  setScanError(null);
+                }}
+                className={cn(
+                  "px-2.5 py-1 rounded text-[11px] font-semibold transition-colors",
+                  recoverMode === "code" ? "bg-ink text-white" : "text-ink-muted hover:text-ink"
+                )}
+              >
+                Kode E-Pass
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoverMode("name");
+                  setScanError(null);
+                }}
+                className={cn(
+                  "px-2.5 py-1 rounded text-[11px] font-semibold transition-colors",
+                  recoverMode === "name" ? "bg-ink text-white" : "text-ink-muted hover:text-ink"
+                )}
+              >
+                Nama + Kelas
+              </button>
+            </div>
           </div>
+
+          {recoverMode === "code" ? (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="scanner-pass-code"
+                type="text"
+                value={manualCode}
+                onChange={(e) => setManualCode(e.target.value.toUpperCase())}
+                placeholder="Contoh: BUF11-7F3K2A"
+                className="h-11 flex-1 rounded-md border border-line/35 bg-cream/30 px-3.5 text-sm font-mono uppercase text-ink focus:border-ink focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={submitting || !manualCode.trim()}
+                className="min-h-[44px] px-4 py-2 rounded-md border border-line bg-cream hover:bg-white text-xs sm:text-sm font-semibold text-ink disabled:opacity-50"
+              >
+                {submitting ? "Memeriksa…" : "Aktifkan Scanner"}
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={recoverName}
+                  onChange={(e) => setRecoverName(e.target.value)}
+                  placeholder="Nama lengkap saat mendaftar"
+                  className="h-11 w-full rounded-md border border-line/35 bg-cream/30 px-3.5 text-sm text-ink focus:border-ink focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={recoverOrigin}
+                  onChange={(e) => setRecoverOrigin(e.target.value)}
+                  placeholder="Kelas / asal sekolah"
+                  className="h-11 w-full rounded-md border border-line/35 bg-cream/30 px-3.5 text-sm text-ink focus:border-ink focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={submitting || !recoverName.trim() || !recoverOrigin.trim()}
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-md border border-line bg-cream hover:bg-white text-xs sm:text-sm font-semibold text-ink disabled:opacity-50"
+              >
+                {submitting ? "Mencari E-Pass…" : "Pulihkan & Aktifkan Scanner"}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     );
@@ -491,7 +596,7 @@ export function BoothQrScanner({
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-ink">
             <ScanLine className="h-4 w-4" aria-hidden />
-            <span>Scanner QR Booth BUF #11</span>
+            <span>Scanner QR Proyektor &amp; Booth BUF #11</span>
           </div>
           <p className="text-xs text-ink-muted mt-0.5">
             Aktif untuk{" "}

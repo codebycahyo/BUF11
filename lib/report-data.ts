@@ -310,10 +310,10 @@ const ATTENDANCE_HEADERS = [
 export function buildSpreadsheetTabs(data: FullReportDataset): SpreadsheetTabData[] {
   const summaryRows: Array<Array<string | number>> = [
     ["Pembaruan Terakhir (WIB)", cellText(data.generatedAtWib), "Data live dari Neon Postgres"],
-    ["Total Peserta Terdaftar", data.summary.totalRegistered, "Seluruh kategori presensi"],
-    ["Sudah Check-in di Lokasi", data.summary.totalCheckedIn, "Verifikasi meja panitia"],
-    ["Estimasi Hadir Hari 1", data.summary.day1Total, "Hari 1 + Kedua Hari"],
-    ["Estimasi Hadir Hari 2", data.summary.day2Total, "Hari 2 + Kedua Hari"],
+    ["Total Peserta Terdaftar", data.summary.totalRegistered, "Seluruh kategori E-Pass"],
+    ["Sudah Check-in (Proyektor / Panitia)", data.summary.totalCheckedIn, "Terverifikasi hadir di lokasi"],
+    ["Hadir Hari 1", data.summary.day1Total, "Hari 1 + Kedua Hari"],
+    ["Hadir Hari 2", data.summary.day2Total, "Hari 2 + Kedua Hari"],
     ["Peserta Eksternal (Hari ke-2)", data.summary.externalCount, "Tamu luar sekolah"],
     ["Total Scan QR Booth", data.summary.boothVisitsCount, "Scan unik per peserta per kampus"],
     [

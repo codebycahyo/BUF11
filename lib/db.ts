@@ -141,9 +141,14 @@ export async function ensureSchema(): Promise<void> {
           session_day VARCHAR(16) NOT NULL,
           class_label VARCHAR(80),
           source VARCHAR(24) NOT NULL DEFAULT 'proyektor',
+          device_hash VARCHAR(64),
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           UNIQUE (pass_code, session_day)
         )
+      `;
+      await sql`
+        ALTER TABLE buf_session_checkins
+        ADD COLUMN IF NOT EXISTS device_hash VARCHAR(64)
       `;
       await sql`
         CREATE INDEX IF NOT EXISTS idx_buf_session_checkins_day_created
@@ -152,6 +157,11 @@ export async function ensureSchema(): Promise<void> {
       await sql`
         CREATE INDEX IF NOT EXISTS idx_buf_session_checkins_class_created
         ON buf_session_checkins (class_label, created_at DESC)
+      `;
+      await sql`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_buf_session_checkins_day_device
+        ON buf_session_checkins (session_day, device_hash)
+        WHERE device_hash IS NOT NULL
       `;
     })().catch((err) => {
       schemaReadyPromise = null;
@@ -185,7 +195,7 @@ function isTransientDbError(err: unknown): boolean {
 
 /**
  * Menjalankan operasi DB tanpa DDL tambahan di jalur panas:
- * - Hanya membuat tabel (ensureSchema) jika terjadi error 42P01 (tabel belum ada).
+ * - Hanya membuat tabel/kolom (ensureSchema) jika terjadi error 42P01 (tabel belum ada) atau 42703 (kolom baru belum dimigrasi).
  * - Retry otomatis berjeda acak (jitter) jika Neon mengalami lonjakan memori/koneksi sementara.
  */
 export async function withDb<T>(operation: (sql: SqlClient) => Promise<T>): Promise<T> {
@@ -196,8 +206,10 @@ export async function withDb<T>(operation: (sql: SqlClient) => Promise<T>): Prom
     try {
       return await operation(sql);
     } catch (err) {
-      if (getPgCode(err) === "42P01" && !schemaChecked) {
+      const pgCode = getPgCode(err);
+      if ((pgCode === "42P01" || pgCode === "42703") && !schemaChecked) {
         schemaChecked = true;
+        schemaReadyPromise = null;
         await ensureSchema();
         continue;
       }

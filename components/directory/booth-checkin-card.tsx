@@ -91,7 +91,8 @@ export function BoothCheckinCard({
                 fullName: "Peserta Terdaftar",
                 origin: "BUF #11",
                 role: "",
-                visitDay: "hari-1",
+                visitDay: "belum",
+                checkedIn: false,
                 createdAt: "",
               };
         saveActivePass(nextPass);

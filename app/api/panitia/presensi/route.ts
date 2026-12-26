@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from "next/server";
+import { recordSessionCheckIn } from "@/lib/checkin-sync";
 import { isDatabaseConfigured, withDb } from "@/lib/db";
 import { syncToGoogleSheets } from "@/lib/google-sheets";
 import {
@@ -7,7 +8,12 @@ import {
   verifyPanitiaSessionToken,
 } from "@/lib/security";
 import { site } from "@/lib/site";
-import { BOOTH_TARGET, panitiaCheckInSchema, panitiaDeleteRecordSchema, sanitizePlainText } from "@/lib/validation";
+import {
+  BOOTH_TARGET,
+  panitiaCheckInSchema,
+  panitiaDeleteRecordSchema,
+  sanitizePlainText,
+} from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,7 +57,11 @@ export async function GET(req: NextRequest) {
           FROM buf_attendances
           WHERE
             (${qRaw === ""} OR full_name ILIKE ${qPattern} OR origin ILIKE ${qPattern} OR pass_code ILIKE ${qPattern})
-            AND (${dayFilter === "all"} OR visit_day = ${dayFilter})
+            AND (
+              ${dayFilter === "all"}
+              OR (${dayFilter === "belum"} AND (visit_day = 'belum' OR checked_in = FALSE))
+              OR (${dayFilter !== "belum"} AND visit_day = ${dayFilter})
+            )
             AND (${roleFilter === "all"} OR role = ${roleFilter})
           ORDER BY created_at DESC
           LIMIT 250
@@ -156,35 +166,84 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const { passCode, checkedIn } = parsed.data;
+  const { passCode, checkedIn, sessionDay } = parsed.data;
 
   try {
-    const updated = await withDb(
-      async (sql) =>
-        (await sql`
-          UPDATE buf_attendances
-          SET
-            checked_in = ${checkedIn},
-            checked_in_at = CASE WHEN ${checkedIn} THEN NOW() ELSE NULL END
-          WHERE pass_code = ${passCode}
-          RETURNING pass_code, full_name, origin, role, visit_day, checked_in, checked_in_at
-        `) as Array<{
-          pass_code: string;
-          full_name: string;
-          origin: string;
-          role: string;
-          visit_day: string;
-          checked_in: boolean;
-          checked_in_at: string | null;
-        }>
-    );
+    const existingRows = (await withDb((sql) =>
+      sql`
+        SELECT pass_code, full_name, origin, role, visit_day, checked_in, checked_in_at
+        FROM buf_attendances
+        WHERE pass_code = ${passCode}
+        LIMIT 1
+      `
+    )) as Array<{
+      pass_code: string;
+      full_name: string;
+      origin: string;
+      role: string;
+      visit_day: string;
+      checked_in: boolean;
+      checked_in_at: string | null;
+    }>;
 
-    if (updated.length === 0) {
+    if (existingRows.length === 0) {
       return NextResponse.json(
         { error: `Kode hadir ${passCode} tidak ditemukan.` },
         { status: 404 }
       );
     }
+
+    const existing = existingRows[0];
+
+    if (checkedIn) {
+      const targetDay =
+        sessionDay ??
+        (existing.role === "Peserta Eksternal (Hari ke-2)" ? "hari-2" : "hari-1");
+
+      await withDb((sql) =>
+        recordSessionCheckIn(sql, {
+          passCode,
+          sessionDay: targetDay,
+          classLabel: null,
+          source: "panitia",
+          deviceHash: null,
+          legacyCheckedIn: existing.checked_in,
+          legacyVisitDay: existing.visit_day,
+        })
+      );
+    } else {
+      await withDb(async (sql) => {
+        await sql`
+          DELETE FROM buf_session_checkins
+          WHERE pass_code = ${passCode}
+        `;
+        await sql`
+          UPDATE buf_attendances
+          SET
+            checked_in = FALSE,
+            checked_in_at = NULL,
+            visit_day = 'belum'
+          WHERE pass_code = ${passCode}
+        `;
+      });
+    }
+
+    const updated = (await withDb((sql) =>
+      sql`
+        SELECT pass_code, full_name, origin, role, visit_day, checked_in, checked_in_at
+        FROM buf_attendances
+        WHERE pass_code = ${passCode}
+        LIMIT 1
+      `
+    )) as Array<{
+      pass_code: string;
+      full_name: string;
+      origin: string;
+      role: string;
+      visit_day: string;
+      checked_in: boolean;
+      checked_in_at: string | null;
+    }>;
 
     after(() => syncToGoogleSheets({ reason: "checkin_panitia" }).catch(() => {}));
     return NextResponse.json({ record: updated[0] });

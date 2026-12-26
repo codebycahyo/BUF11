@@ -31,19 +31,39 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const [attRows, visitRows] = await withDb((sql) =>
+    const [attRows, visitRows, sessionRows] = await withDb((sql) =>
       Promise.all([
-        sql`SELECT pass_code FROM buf_attendances WHERE pass_code = ${rawCode} LIMIT 1`,
+        sql`
+          SELECT pass_code, full_name, origin, role, visit_day, checked_in, created_at
+          FROM buf_attendances
+          WHERE pass_code = ${rawCode}
+          LIMIT 1
+        `,
         sql`
           SELECT campus_slug, campus_name, created_at
           FROM buf_booth_visits
           WHERE pass_code = ${rawCode}
           ORDER BY created_at ASC
         `,
+        sql`
+          SELECT DISTINCT session_day
+          FROM buf_session_checkins
+          WHERE pass_code = ${rawCode}
+          ORDER BY session_day ASC
+        `,
       ])
     );
 
-    const exists = (attRows as Array<{ pass_code: string }>).length > 0;
+    const attendeeRow = (attRows as Array<{
+      pass_code: string;
+      full_name: string;
+      origin: string;
+      role: string;
+      visit_day: string;
+      checked_in: boolean;
+      created_at: string;
+    }>)[0];
+    const exists = Boolean(attendeeRow);
     const visits = (visitRows as Array<{
       campus_slug: string;
       campus_name: string;
@@ -53,11 +73,26 @@ export async function GET(req: NextRequest) {
       name: r.campus_name,
       createdAt: r.created_at,
     }));
+    const checkedInDays = (sessionRows as Array<{ session_day: string }>).map(
+      (r) => r.session_day
+    );
 
     return NextResponse.json(
       {
         passCode: rawCode,
         exists,
+        attendee: attendeeRow
+          ? {
+              passCode: attendeeRow.pass_code,
+              fullName: attendeeRow.full_name,
+              origin: attendeeRow.origin,
+              role: attendeeRow.role,
+              visitDay: attendeeRow.visit_day,
+              checkedIn: attendeeRow.checked_in,
+              checkedInDays,
+              createdAt: attendeeRow.created_at,
+            }
+          : null,
         target: BOOTH_TARGET,
         visitedCount: visits.length,
         completed: visits.length >= BOOTH_TARGET,

@@ -21,9 +21,9 @@ export default function RegisterPage() {
   return (
     <>
       <PageHero
-        eyebrow="Presensi Digital"
-        title="Presensi & Bukti Hadir BUF #11"
-        description="Isi presensi untuk mendapatkan Bukti Hadir Digital (QR) yang tersimpan di database panitia, atau hubungi panitia lewat WhatsApp."
+        eyebrow="E-Pass & Presensi Digital"
+        title="Daftar E-Pass & Presensi BUF #11"
+        description="Isi formulir singkat 1x untuk mendapatkan E-Pass Digital. Status kehadiran Hari 1 & Hari 2 otomatis tercatat saat kamu memindai QR Proyektor di kelas/lokasi."
       >
         <Link href="#form-konfirmasi" className="btn-secondary">
           Langsung ke formulir

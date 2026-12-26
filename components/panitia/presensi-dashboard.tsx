@@ -155,6 +155,7 @@ export function PresensiDashboard() {
   const [boothParticipants, setBoothParticipants] = useState<BoothParticipantRow[]>([]);
 
   const [quickCode, setQuickCode] = useState(initialCode);
+  const [manualCheckInDay, setManualCheckInDay] = useState<"hari-1" | "hari-2">("hari-1");
   const [quickStatus, setQuickStatus] = useState<{ ok: boolean; msg: string } | null>(null);
   const [togglingCode, setTogglingCode] = useState<string | null>(null);
   const [togglingGuestbookId, setTogglingGuestbookId] = useState<string | null>(null);
@@ -310,17 +311,26 @@ export function PresensiDashboard() {
     setAuthenticated(false);
   }
 
-  async function handleToggleCheckIn(passCode: string, checkedIn: boolean) {
+  async function handleToggleCheckIn(
+    passCode: string,
+    checkedIn: boolean,
+    dayOverride?: "hari-1" | "hari-2"
+  ) {
     setTogglingCode(passCode);
     setQuickStatus(null);
+    const chosenDay = dayOverride ?? manualCheckInDay;
     try {
       const res = await fetch("/api/panitia/presensi", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ passCode, checkedIn }),
+        body: JSON.stringify({
+          passCode,
+          checkedIn,
+          sessionDay: checkedIn ? chosenDay : undefined,
+        }),
       });
       const data = (await res.json()) as {
-        record?: { pass_code: string; full_name: string; checked_in: boolean };
+        record?: { pass_code: string; full_name: string; checked_in: boolean; visit_day?: string };
         error?: string;
       };
       if (!res.ok || !data.record) {
@@ -330,7 +340,9 @@ export function PresensiDashboard() {
       setQuickStatus({
         ok: true,
         msg: `${data.record.full_name} (${data.record.pass_code}) ditandai ${
-          data.record.checked_in ? "HADIR di lokasi" : "belum check-in"
+          data.record.checked_in
+            ? `HADIR (${visitDayLabel(data.record.visit_day || chosenDay)})`
+            : "belum check-in"
         }.`,
       });
       setQuickCode("");
@@ -679,14 +691,14 @@ export function PresensiDashboard() {
           onSubmit={(e) => {
             e.preventDefault();
             if (quickCode.trim()) {
-              handleToggleCheckIn(quickCode.trim().toUpperCase(), true);
+              handleToggleCheckIn(quickCode.trim().toUpperCase(), true, manualCheckInDay);
             }
           }}
           className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end"
         >
           <div className="flex-1">
             <label htmlFor="quick-code" className="block text-xs font-semibold text-ink mb-1.5">
-              Check-in Cepat Kode Hadir (dari E-Pass / Scan QR)
+              Check-in Manual Meja Panitia (bantuan HP bermasalah / tamu eksternal)
             </label>
             <input
               id="quick-code"
@@ -696,6 +708,20 @@ export function PresensiDashboard() {
               placeholder="Contoh: BUF11-7F3K2A"
               className="h-11 w-full rounded-md border border-line/30 bg-cream/40 px-4 text-sm font-mono uppercase text-ink focus:border-ink focus:outline-none"
             />
+          </div>
+          <div className="sm:w-44">
+            <label htmlFor="manual-checkin-day" className="block text-xs font-semibold text-ink mb-1.5">
+              Sesi Check-in Manual
+            </label>
+            <select
+              id="manual-checkin-day"
+              value={manualCheckInDay}
+              onChange={(e) => setManualCheckInDay(e.target.value as "hari-1" | "hari-2")}
+              className="h-11 w-full rounded-md border border-line/30 bg-white px-3 text-xs font-semibold text-ink"
+            >
+              <option value="hari-1">Hari 1 (19 Jan)</option>
+              <option value="hari-2">Hari 2 (20 Jan)</option>
+            </select>
           </div>
           <button
             type="submit"
@@ -804,10 +830,11 @@ export function PresensiDashboard() {
                 onChange={(e) => setDayFilter(e.target.value)}
                 className="h-11 w-full rounded-md border border-line/30 bg-white px-3 text-xs font-medium text-ink"
               >
-                <option value="all">Semua Hari</option>
-                <option value="hari-1">Hari 1 (19 Jan)</option>
-                <option value="hari-2">Hari 2 (20 Jan - Umum)</option>
-                <option value="keduanya">Kedua Hari</option>
+                <option value="all">Semua Status Hari</option>
+                <option value="belum">Belum Check-in</option>
+                <option value="hari-1">Hadir Hari 1 (19 Jan)</option>
+                <option value="hari-2">Hadir Hari 2 (20 Jan)</option>
+                <option value="keduanya">Hadir Kedua Hari</option>
               </select>
             </div>
             <div className="md:col-span-3">
@@ -833,7 +860,7 @@ export function PresensiDashboard() {
                   <th className="py-3 pr-3">Kode</th>
                   <th className="py-3 pr-3">Nama &amp; Asal</th>
                   <th className="py-3 pr-3">Kategori</th>
-                  <th className="py-3 pr-3">Hari</th>
+                  <th className="py-3 pr-3">Kehadiran</th>
                   <th className="py-3 pr-3">Minat / WA</th>
                   <th className="py-3 text-right">Status Lokasi</th>
                 </tr>
@@ -859,8 +886,17 @@ export function PresensiDashboard() {
                         <div className="text-xs text-ink-muted">{row.origin}</div>
                       </td>
                       <td className="py-3 pr-3 text-xs text-ink">{row.role}</td>
-                      <td className="py-3 pr-3 text-xs text-ink whitespace-nowrap">
-                        {visitDayLabel(row.visit_day)}
+                      <td className="py-3 pr-3 text-xs whitespace-nowrap">
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold border",
+                            row.visit_day === "belum" || !row.checked_in
+                              ? "border-amber-200 bg-amber-50 text-amber-900"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                          )}
+                        >
+                          {visitDayLabel(row.visit_day)}
+                        </span>
                       </td>
                       <td className="py-3 pr-3 text-xs text-ink-muted">
                         <div>{row.interest || "–"}</div>
@@ -871,7 +907,14 @@ export function PresensiDashboard() {
                           <button
                             type="button"
                             disabled={togglingCode === row.pass_code}
-                            onClick={() => handleToggleCheckIn(row.pass_code, !row.checked_in)}
+                            onClick={() =>
+                              handleToggleCheckIn(row.pass_code, !row.checked_in, manualCheckInDay)
+                            }
+                            title={
+                              row.checked_in
+                                ? "Klik untuk batalkan check-in"
+                                : `Check-in manual untuk ${manualCheckInDay === "hari-1" ? "Hari 1" : "Hari 2"}`
+                            }
                             className={cn(
                               "px-3 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 border transition-colors",
                               row.checked_in
@@ -880,7 +923,11 @@ export function PresensiDashboard() {
                             )}
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            <span>{row.checked_in ? "Hadir" : "Check-in"}</span>
+                            <span>
+                              {row.checked_in
+                                ? "Hadir"
+                                : `Check-in ${manualCheckInDay === "hari-1" ? "H1" : "H2"}`}
+                            </span>
                           </button>
 
                           <button

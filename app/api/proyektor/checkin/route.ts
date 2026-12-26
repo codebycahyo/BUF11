@@ -1,9 +1,12 @@
 import { after, NextRequest, NextResponse } from "next/server";
+import { recordSessionCheckIn } from "@/lib/checkin-sync";
 import { DatabaseNotConfiguredError, isDatabaseConfigured, withDb } from "@/lib/db";
 import { syncToGoogleSheets } from "@/lib/google-sheets";
 import {
+  attachDeviceCookie,
   checkRateLimit,
   getClientIp,
+  resolveOrCreateDeviceId,
   verifyLiveProjectorToken,
 } from "@/lib/security";
 import { projectorCheckInSchema } from "@/lib/validation";
@@ -65,65 +68,76 @@ export async function POST(req: NextRequest) {
 
     const attRows = (await withDb((sql) =>
       sql`
-        SELECT pass_code, full_name, origin, visit_day
+        SELECT pass_code, full_name, origin, role, visit_day, checked_in
         FROM buf_attendances
         WHERE pass_code = ${passCode}
         LIMIT 1
       `
-    )) as Array<{ pass_code: string; full_name: string; origin: string; visit_day: string }>;
+    )) as Array<{
+      pass_code: string;
+      full_name: string;
+      origin: string;
+      role: string;
+      visit_day: string;
+      checked_in: boolean;
+    }>;
 
     if (attRows.length === 0) {
       return NextResponse.json(
         {
           error:
-            "Kode hadir tidak ditemukan. Isi presensi terlebih dahulu agar E-Pass terdaftar.",
+            "Kode hadir tidak ditemukan. Isi formulir E-Pass terlebih dahulu sebelum memindai QR proyektor.",
         },
         { status: 404 }
       );
     }
 
     const attendee = attRows[0];
+    const device = resolveOrCreateDeviceId(req);
 
-    const inserted = (await withDb(async (sql) => {
-      const ins = (await sql`
-        INSERT INTO buf_session_checkins (pass_code, session_day, class_label, source)
-        VALUES (${passCode}, ${sessionDay}, ${classLabel || null}, 'proyektor')
-        ON CONFLICT (pass_code, session_day) DO NOTHING
-        RETURNING id
-      `) as Array<{ id: string }>;
+    const outcome = await withDb((sql) =>
+      recordSessionCheckIn(sql, {
+        passCode,
+        sessionDay,
+        classLabel: classLabel || null,
+        source: "proyektor",
+        deviceHash: device.deviceHash,
+        legacyCheckedIn: attendee.checked_in,
+        legacyVisitDay: attendee.visit_day,
+      })
+    );
 
-      await sql`
-        UPDATE buf_attendances
-        SET
-          checked_in = TRUE,
-          checked_in_at = COALESCE(checked_in_at, NOW()),
-          visit_day = CASE
-            WHEN visit_day IN ('hari-1', 'hari-2') AND visit_day <> ${sessionDay}
-              THEN 'keduanya'
-            ELSE visit_day
-          END
-        WHERE pass_code = ${passCode}
-      `;
+    if (!outcome.ok) {
+      const blockedRes = NextResponse.json(
+        { error: outcome.message, deviceBlocked: true },
+        { status: 409 }
+      );
+      attachDeviceCookie(blockedRes, device.cookieValue);
+      return blockedRes;
+    }
 
-      return ins;
-    })) as Array<{ id: string }>;
-
-    if (inserted.length > 0) {
+    if (outcome.recorded) {
       after(() => syncToGoogleSheets({ reason: "checkin_proyektor" }).catch(() => {}));
     }
 
-    return NextResponse.json(
+    const res = NextResponse.json(
       {
-        recorded: inserted.length > 0,
-        alreadyCheckedIn: inserted.length === 0,
+        recorded: outcome.recorded,
+        alreadyCheckedIn: outcome.alreadyCheckedIn,
         passCode: attendee.pass_code,
         fullName: attendee.full_name,
         origin: attendee.origin,
+        role: attendee.role,
+        visitDay: outcome.visitDay,
+        checkedIn: true,
+        checkedInDays: outcome.checkedInDays,
         sessionDay,
         classLabel,
       },
-      { status: inserted.length > 0 ? 201 : 200 }
+      { status: outcome.recorded ? 201 : 200 }
     );
+    attachDeviceCookie(res, device.cookieValue);
+    return res;
   } catch (err) {
     if (err instanceof DatabaseNotConfiguredError) {
       return NextResponse.json({ error: err.message }, { status: 503 });

@@ -74,9 +74,11 @@ export const attendanceSchema = z.object({
   role: z.enum(ATTENDANCE_ROLES, {
     error: "Kategori pengunjung tidak valid.",
   }),
-  visitDay: z.enum(["hari-1", "hari-2", "keduanya"], {
-    error: "Pilihan hari kehadiran tidak valid.",
-  }),
+  visitDay: z
+    .enum(["belum", "hari-1", "hari-2", "keduanya"])
+    .optional()
+    .default("belum"),
+  projectorSessionDay: z.enum(["hari-1", "hari-2"]).optional(),
   phone: z
     .string()
     .optional()
@@ -125,6 +127,21 @@ export const projectorCheckInSchema = z.object({
     ),
 });
 
+export const recoverPassSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("code"),
+    passCode: z
+      .string()
+      .transform((v) => sanitizePlainText(v).toUpperCase())
+      .refine((v) => PASS_CODE_REGEX.test(v), "Format kode hadir harus seperti BUF11-XXXXXX."),
+  }),
+  z.object({
+    mode: z.literal("name"),
+    fullName: cleanTextField(2, 100, "Nama lengkap"),
+    origin: cleanTextField(2, 140, "Kelas / asal sekolah"),
+  }),
+]);
+
 export const proposalLeadSchema = z.object({
   fullName: cleanTextField(2, 100, "Nama lengkap"),
   organization: cleanTextField(2, 140, "Nama perusahaan, kampus, atau instansi"),
@@ -153,6 +170,7 @@ export const panitiaCheckInSchema = z.object({
     .transform((v) => sanitizePlainText(v).toUpperCase())
     .refine((v) => PASS_CODE_REGEX.test(v), "Format kode hadir tidak valid."),
   checkedIn: z.boolean(),
+  sessionDay: z.enum(PROJECTOR_DAYS).optional(),
 });
 
 export const boothVisitSchema = z.object({
@@ -219,6 +237,7 @@ export const panitiaDeleteRecordSchema = z.discriminatedUnion("type", [
 ]);
 
 export function visitDayLabel(id: string): string {
+  if (!id || id === "belum") return "Belum Check-in";
   return VISIT_DAYS.find((d) => d.id === id)?.label ?? id;
 }
 

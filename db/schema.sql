@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS buf_session_checkins (
   session_day VARCHAR(16) NOT NULL,
   class_label VARCHAR(80),
   source VARCHAR(24) NOT NULL DEFAULT 'proyektor',
+  device_hash VARCHAR(64),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (pass_code, session_day)
 );
@@ -95,3 +96,7 @@ CREATE INDEX IF NOT EXISTS idx_buf_session_checkins_day_created
 
 CREATE INDEX IF NOT EXISTS idx_buf_session_checkins_class_created
   ON buf_session_checkins (class_label, created_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_buf_session_checkins_day_device
+  ON buf_session_checkins (session_day, device_hash)
+  WHERE device_hash IS NOT NULL;
