@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ArrowRight, Copy, Check, ShieldCheck, Ticket, Stamp } from "lucide-react";
+import { CheckCircle2, ArrowRight, Copy, Check, ShieldCheck, Ticket, Stamp, ScanLine } from "lucide-react";
 import { site } from "@/lib/site";
 import {
   buildPanitiaMessage,
@@ -24,6 +24,7 @@ import {
   type ActivePass,
 } from "@/lib/pass-storage";
 import { LocalQrCode } from "@/components/common/local-qr";
+import { BoothQrScanner } from "@/components/booth/booth-qr-scanner";
 
 type FieldErrors = {
   fullName?: string;
@@ -54,6 +55,7 @@ export function RegisterForm() {
 
   const [submittedPass, setSubmittedPass] = useState<SubmittedPass | null>(null);
   const [boothProgress, setBoothProgress] = useState<BoothProgress | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -198,6 +200,7 @@ export function RegisterForm() {
 
   function resetForAnother() {
     clearActivePass();
+    setScannerOpen(false);
     setSubmittedPass(null);
     setBoothProgress(null);
     setFullName("");
@@ -328,9 +331,51 @@ export function RegisterForm() {
                   ))}
                 </div>
               ) : null}
+
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setScannerOpen(true)}
+                  className="min-h-[44px] px-4 py-2 rounded-md bg-ink hover:bg-ink-soft text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 focus-ring"
+                >
+                  <ScanLine className="h-4 w-4" aria-hidden />
+                  <span>Scan QR Booth (Kamera)</span>
+                </button>
+                <Link
+                  href="/directory"
+                  className="min-h-[44px] px-3.5 py-2 rounded-md border border-line/40 bg-white hover:bg-cream text-xs font-semibold text-ink inline-flex items-center"
+                >
+                  Lihat 30 Kampus →
+                </Link>
+              </div>
             </div>
           );
         })()}
+
+        {scannerOpen ? (
+          <div
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/60 backdrop-blur-sm p-4 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Scanner QR Booth"
+            onClick={() => setScannerOpen(false)}
+          >
+            <div className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
+              <BoothQrScanner
+                passCode={submittedPass.passCode}
+                onVisitRecorded={(res) => {
+                  setBoothProgress({
+                    target: res.target,
+                    visitedCount: res.visitedCount,
+                    completed: res.completed,
+                    visits: res.visits,
+                  });
+                }}
+                onClose={() => setScannerOpen(false)}
+              />
+            </div>
+          </div>
+        ) : null}
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
           <a

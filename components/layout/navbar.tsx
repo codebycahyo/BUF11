@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, ScanLine, X } from "lucide-react";
 import { navDropdowns, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/layout/logo";
@@ -137,6 +137,14 @@ export function Navbar() {
 
         {/* Mobile Actions */}
         <div className="flex items-center gap-2 md:hidden">
+          <Link
+            href="/scan"
+            aria-label="Scan QR Booth"
+            title="Scan QR Booth"
+            className="min-w-[44px] min-h-[44px] grid place-items-center rounded-md border border-line/25 bg-white text-ink focus-ring"
+          >
+            <ScanLine className="h-4 w-4" />
+          </Link>
           <Link
             href="/presensi"
             className="min-h-[44px] px-3.5 py-2 rounded-md border border-line/25 bg-cream text-ink text-xs font-semibold inline-flex items-center"
@@ -293,6 +301,14 @@ export function Navbar() {
                   className="btn-primary w-full !min-h-[48px] justify-center"
                 >
                   Presensi &amp; Bukti Hadir
+                </Link>
+                <Link
+                  href="/scan"
+                  onClick={() => setOpenMobile(false)}
+                  className="w-full min-h-[44px] px-5 py-3 bg-white border border-line/30 rounded-md font-semibold text-sm flex items-center justify-center gap-2 text-ink"
+                >
+                  <ScanLine className="h-4 w-4" />
+                  <span>Scan QR Booth (Kamera)</span>
                 </Link>
                 <Link
                   href="/kesan-pesan"

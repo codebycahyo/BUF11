@@ -67,6 +67,7 @@ export const navDropdowns = [
     label: "Universitas",
     items: [
       { label: "Daftar 30 Institusi", desc: "PTN, PTS, Politeknik, dan Sekolah Tinggi", href: "/directory" },
+      { label: "Scan QR Booth (Kamera)", desc: "Pindai Live QR di stand kampus langsung dari web", href: "/scan" },
       { label: "Kelompok Kampus", desc: "Jelajahi kampus berdasarkan kategorinya", href: "/#kelompok-kampus" },
     ],
     highlight: {
