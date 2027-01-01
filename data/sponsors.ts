@@ -105,7 +105,7 @@ export const tiers: SponsorTier[] = [
 
 export const sponsorAdvantages = [
   "Diikuti seluruh siswa SMA Negeri 1 Bambanglipuro (kelas X, XI, dan XII).",
-  "Terbuka untuk peserta eksternal pada hari kedua (Rabu, 20 Januari 2027).",
+  "Terbuka untuk peserta eksternal pada hari kedua (Selasa, 2 Februari 2027).",
   "Logo sponsor tampil di media publikasi dan backdrop panggung acara.",
   "Produk sponsor diiklankan selama rangkaian acara berlangsung.",
 ];

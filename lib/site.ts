@@ -5,15 +5,15 @@ export const site = {
   themeSubtitle: "Melangkah Mandiri, Tumbuh Berdikari",
   tagline: "You're On Your Own — Melangkah Mandiri, Tumbuh Berdikari",
   description:
-    "Pusat informasi resmi Bamsayota University Fair (BUF) ke-11 di SMA Negeri 1 Bambanglipuro, 19–20 Januari 2027. Menghadirkan 30 perguruan tinggi peserta, talkshow mahasiswa berprestasi, hiburan, dan informasi beasiswa.",
+    "Pusat informasi resmi Bamsayota University Fair (BUF) ke-11 di SMA Negeri 1 Bambanglipuro, 1–2 Februari 2027. Menghadirkan 30 perguruan tinggi peserta, talkshow mahasiswa berprestasi, hiburan, dan informasi beasiswa.",
   url: "https://buf.bamsayota.id",
   schoolUrl: "https://bamsayota.id",
   location: "SMA Negeri 1 Bambanglipuro",
   address: "Jl. Samas Km. 18, Bambanglipuro, Bantul, DI Yogyakarta 55764",
-  dates: "Selasa–Rabu, 19–20 Januari 2027",
+  dates: "Senin–Selasa, 1–2 Februari 2027",
   startTime: "Mulai 07.00 WIB",
-  startDate: "2027-01-19T07:00:00+07:00",
-  endDate: "2027-01-20T15:15:00+07:00",
+  startDate: "2027-02-01T07:00:00+07:00",
+  endDate: "2027-02-02T15:15:00+07:00",
   audienceSummary: "Siswa kelas X, XI, XII; Hari ke-2 terbuka untuk eksternal",
   instagramHandle: "@buf.11_",
   contactEmail: "sman1bambanglipuro@gmail.com",
@@ -42,7 +42,7 @@ export const site = {
 export const bufNumbers = [
   { value: 11, label: "Edisi BUF", detail: "Penyelenggaraan Bamsayota University Fair ke-11" },
   { value: 30, label: "Institusi Peserta", detail: "PTN, PTS, Politeknik, dan Sekolah Tinggi" },
-  { value: 2, label: "Hari Kegiatan", detail: "19–20 Januari 2027 di SMAN 1 Bambanglipuro" },
+  { value: 2, label: "Hari Kegiatan", detail: "1–2 Februari 2027 di SMAN 1 Bambanglipuro" },
   { value: 4, label: "Komponen Acara", detail: "Pameran stand, talkshow, hiburan, photobooth" },
 ] as const;
 
@@ -53,11 +53,11 @@ export const navDropdowns = [
     items: [
       { label: "Tentang BUF #11", desc: "Latar belakang, tujuan, dan penjelasan tema", href: "/#tentang" },
       { label: "Rangkaian Acara", desc: "Pameran stand, talkshow, hiburan, photobooth", href: "/acara" },
-      { label: "Jadwal Hari 1 & 2", desc: "19–20 Januari 2027 (Hari 2 terbuka umum)", href: "/acara#jadwal" },
+      { label: "Jadwal Hari 1 & 2", desc: "1–2 Februari 2027 (Hari 2 terbuka umum)", href: "/acara#jadwal" },
     ],
     highlight: {
       badge: "Hari ke-2 Umum",
-      title: "Rabu, 20 Januari: terbuka untuk umum",
+      title: "Selasa, 2 Februari: terbuka untuk umum",
       ctaLabel: "Lihat jadwal",
       href: "/acara",
     },

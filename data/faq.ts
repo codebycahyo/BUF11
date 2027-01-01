@@ -9,12 +9,12 @@ export const faqs: FaqItem[] = [
   {
     num: "02",
     q: "Kapan dan di mana BUF #11 berlangsung?",
-    a: "BUF #11 diselenggarakan pada Selasa–Rabu, 19–20 Januari 2027 mulai pukul 07.00 WIB bertempat di SMA Negeri 1 Bambanglipuro, Jl. Samas Km. 18, Bambanglipuro, Bantul, DI Yogyakarta.",
+    a: "BUF #11 diselenggarakan pada Senin–Selasa, 1–2 Februari 2027 mulai pukul 07.00 WIB bertempat di SMA Negeri 1 Bambanglipuro, Jl. Samas Km. 18, Bambanglipuro, Bantul, DI Yogyakarta.",
   },
   {
     num: "03",
     q: "Siapa yang boleh hadir di BUF #11?",
-    a: "Sasaran utama kegiatan adalah siswa kelas XII SMA Negeri 1 Bambanglipuro, serta diikuti pula oleh siswa kelas X dan XI. Khusus hari kedua (Rabu, 20 Januari 2027), acara terbuka untuk peserta eksternal dan umum.",
+    a: "Sasaran utama kegiatan adalah siswa kelas XII SMA Negeri 1 Bambanglipuro, serta diikuti pula oleh siswa kelas X dan XI. Khusus hari kedua (Selasa, 2 Februari 2027), acara terbuka untuk peserta eksternal dan umum.",
   },
   {
     num: "04",

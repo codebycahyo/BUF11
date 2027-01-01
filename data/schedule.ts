@@ -31,7 +31,7 @@ export const scheduleDays: DaySchedule[] = [
   {
     id: "hari-1",
     label: "Hari 1",
-    date: "Selasa, 19 Januari 2027",
+    date: "Senin, 1 Februari 2027",
     title: "Sesi Kelas & Pengenalan Kampus",
     description:
       "Sesi kelas bagi siswa SMA Negeri 1 Bambanglipuro bersama perwakilan perguruan tinggi peserta.",
@@ -49,7 +49,7 @@ export const scheduleDays: DaySchedule[] = [
   {
     id: "hari-2",
     label: "Hari 2",
-    date: "Rabu, 20 Januari 2027",
+    date: "Selasa, 2 Februari 2027",
     title: "Expo Kampus, Talkshow & Guest Star",
     description:
       "Rangkaian puncak BUF #11 di lapangan dan area expo SMAN 1 Bambanglipuro. Terbuka untuk eksternal.",

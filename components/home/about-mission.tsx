@@ -53,7 +53,7 @@ export function AboutMission() {
               </p>
             </div>
             <p className="text-sm text-ink-muted leading-relaxed">
-              <strong className="text-ink">Sasaran peserta:</strong> Siswa kelas XII SMA Negeri 1 Bambanglipuro, diikuti juga oleh kelas X dan XI. Hari kedua (Rabu, 20 Januari 2027) terbuka untuk eksternal.
+              <strong className="text-ink">Sasaran peserta:</strong> Siswa kelas XII SMA Negeri 1 Bambanglipuro, diikuti juga oleh kelas X dan XI. Hari kedua (Selasa, 2 Februari 2027) terbuka untuk eksternal.
             </p>
           </div>
 

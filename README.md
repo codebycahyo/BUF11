@@ -1,6 +1,6 @@
 # BUF #11 — Bamsayota University Fair
 
-Situs informasi resmi **Bamsayota University Fair ke-11** (19–20 Januari 2027), dihosting di subdomain `https://buf.bamsayota.id`.
+Situs informasi resmi **Bamsayota University Fair ke-11** (1–2 Februari 2027), dihosting di subdomain `https://buf.bamsayota.id`.
 
 ## Stack
 

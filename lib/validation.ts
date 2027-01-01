@@ -9,9 +9,9 @@ export const ATTENDANCE_ROLES = [
 ] as const;
 
 export const VISIT_DAYS = [
-  { id: "hari-1", label: "Hari 1 · Selasa, 19 Jan 2027 (Internal)" },
-  { id: "hari-2", label: "Hari 2 · Rabu, 20 Jan 2027 (Umum & Eksternal)" },
-  { id: "keduanya", label: "Kedua Hari (19–20 Jan 2027)" },
+  { id: "hari-1", label: "Hari 1 · Senin, 1 Feb 2027 (Internal)" },
+  { id: "hari-2", label: "Hari 2 · Selasa, 2 Feb 2027 (Umum & Eksternal)" },
+  { id: "keduanya", label: "Kedua Hari (1–2 Feb 2027)" },
 ] as const;
 
 export type VisitDayId = (typeof VISIT_DAYS)[number]["id"];
@@ -26,7 +26,7 @@ export const PROPOSAL_TYPES = [
   {
     id: "kampus",
     label: "Undangan & Panduan Perguruan Tinggi",
-    description: "Informasi teknis stand kampus, jadwal 19–20 Jan 2027, & profil peserta.",
+    description: "Informasi teknis stand kampus, jadwal 1–2 Feb 2027, & profil peserta.",
     filename: "Proposal-Kampus-BUF11.pdf",
   },
 ] as const;

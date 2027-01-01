@@ -83,7 +83,7 @@ export default function OpengraphImage() {
           }}
         >
           <div>30 Institusi Peserta · Talkshow · Hiburan</div>
-          <div>19–20 Januari 2027</div>
+          <div>1–2 Februari 2027</div>
         </div>
       </div>
     ),

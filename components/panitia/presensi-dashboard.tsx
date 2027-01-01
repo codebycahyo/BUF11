@@ -719,8 +719,8 @@ export function PresensiDashboard() {
               onChange={(e) => setManualCheckInDay(e.target.value as "hari-1" | "hari-2")}
               className="h-11 w-full rounded-md border border-line/30 bg-white px-3 text-xs font-semibold text-ink"
             >
-              <option value="hari-1">Hari 1 (19 Jan)</option>
-              <option value="hari-2">Hari 2 (20 Jan)</option>
+              <option value="hari-1">Hari 1 (1 Feb)</option>
+              <option value="hari-2">Hari 2 (2 Feb)</option>
             </select>
           </div>
           <button
@@ -832,8 +832,8 @@ export function PresensiDashboard() {
               >
                 <option value="all">Semua Status Hari</option>
                 <option value="belum">Belum Check-in</option>
-                <option value="hari-1">Hadir Hari 1 (19 Jan)</option>
-                <option value="hari-2">Hadir Hari 2 (20 Jan)</option>
+                <option value="hari-1">Hadir Hari 1 (1 Feb)</option>
+                <option value="hari-2">Hadir Hari 2 (2 Feb)</option>
                 <option value="keduanya">Hadir Kedua Hari</option>
               </select>
             </div>

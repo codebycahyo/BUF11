@@ -196,7 +196,7 @@ function HeroVisualPanel({ countdown }: { countdown: Countdown }) {
           {!countdown.reached ? (
             <>
               <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
-                Menuju 19 Jan 2027
+                Menuju 1 Feb 2027
               </p>
               <div className="mt-2 flex flex-wrap gap-4 sm:gap-5">
                 {[
