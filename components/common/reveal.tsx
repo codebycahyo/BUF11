@@ -6,10 +6,10 @@ import type { ReactNode } from "react";
 type Direction = "up" | "down" | "left" | "right" | "none";
 
 const offset: Record<Direction, { x?: number; y?: number }> = {
-  up: { y: 20 },
-  down: { y: -20 },
-  left: { x: 20 },
-  right: { x: -20 },
+  up: { y: 14 },
+  down: { y: -14 },
+  left: { x: 14 },
+  right: { x: -14 },
   none: {},
 };
 
@@ -35,10 +35,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, ...offset[direction] }}
+      initial={{ opacity: 0.98, ...offset[direction] }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once, margin: "-60px" }}
-      transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
+      viewport={{ once, amount: 0.01 }}
+      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>

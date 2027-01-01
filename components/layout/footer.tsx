@@ -19,8 +19,12 @@ const columns = [
     links: [
       { label: "Panitia", href: "/panitia" },
       { label: "Dashboard Panitia", href: "/panitia/presensi" },
+      { label: "Laporan Realtime", href: "/panitia/laporan" },
+      { label: "Portal Kepala Booth", href: "/booth" },
+      { label: "Proyektor PJ Kelas", href: "/proyektor" },
       { label: "Kontak", href: "/kontak" },
       { label: "Presensi peserta", href: "/presensi" },
+      { label: "Scan QR Booth", href: "/scan" },
       { label: "Kesan & pesan", href: "/kesan-pesan" },
       { label: "Privasi", href: "/privasi" },
       { label: "Ketentuan", href: "/ketentuan" },

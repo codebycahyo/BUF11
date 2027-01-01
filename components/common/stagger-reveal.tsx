@@ -6,16 +6,16 @@ import type { ReactNode } from "react";
 const container = {
   hidden: {},
   show: {
-    transition: { staggerChildren: 0.08, delayChildren: 0.04 },
+    transition: { staggerChildren: 0.06, delayChildren: 0.02 },
   },
 };
 
 const item = {
-  hidden: { opacity: 0, y: 18 },
+  hidden: { opacity: 0.98, y: 12 },
   show: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+    transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] },
   },
 };
 
@@ -40,7 +40,7 @@ export function StaggerReveal({
       variants={container}
       initial="hidden"
       whileInView="show"
-      viewport={{ once, margin: "-40px" }}
+      viewport={{ once, amount: 0.01 }}
     >
       {children}
     </motion.div>

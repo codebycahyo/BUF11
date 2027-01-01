@@ -28,7 +28,7 @@ function LogoTile({ item }: { item: LogoMarqueeItem }) {
         <img
           src={item.logo}
           alt=""
-          loading="lazy"
+          loading="eager"
           decoding="async"
           onError={() => setImgError(true)}
           className="max-h-9 max-w-full object-contain"

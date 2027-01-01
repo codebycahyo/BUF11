@@ -13,6 +13,7 @@ import {
   RefreshCw,
   ScanLine,
   Sparkles,
+  Square,
   SwitchCamera,
   Ticket,
   X,
@@ -66,6 +67,9 @@ export function BoothQrScanner({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
+  const scanGenerationRef = useRef(0);
+  const isProcessingScanRef = useRef(false);
+  const hasAutoStartedRef = useRef(false);
   const lastScanRef = useRef<{ text: string; time: number }>({ text: "", time: 0 });
   const mountedRef = useRef(true);
   const onVisitRecordedRef = useRef(onVisitRecorded);
@@ -74,6 +78,8 @@ export function BoothQrScanner({
   onProjectorCheckedInRef.current = onProjectorCheckedIn;
 
   const [activePass, setActivePass] = useState<ActivePass | null>(null);
+  const activePassRef = useRef<ActivePass | null>(null);
+  activePassRef.current = activePass;
   const [recoverMode, setRecoverMode] = useState<"code" | "name">("code");
   const [manualCode, setManualCode] = useState("");
   const [recoverName, setRecoverName] = useState("");
@@ -113,7 +119,10 @@ export function BoothQrScanner({
     setPassReady(true);
   }, [propPassCode]);
 
-  const stopCamera = useCallback(() => {
+  const stopCamera = useCallback((nextState: "idle" | "error" = "idle") => {
+    scanGenerationRef.current += 1;
+    isProcessingScanRef.current = false;
+
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -129,32 +138,38 @@ export function BoothQrScanner({
       streamRef.current = null;
     }
     if (videoRef.current) {
+      try {
+        videoRef.current.pause();
+      } catch {
+        /* ignore */
+      }
       videoRef.current.srcObject = null;
     }
     setTorchOn(false);
     setTorchSupported(false);
+    if (mountedRef.current) {
+      setCameraState(nextState);
+    }
   }, []);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      stopCamera();
+      stopCamera("idle");
     };
   }, [stopCamera]);
 
   const handleDecodedQr = useCallback(
     async (rawText: string, passToUse: ActivePass) => {
       const parsed = parseScannedQrUrl(rawText);
+      stopCamera("idle");
+
       if (!parsed.valid) {
-        stopCamera();
-        setCameraState("idle");
         setScanError(parsed.reason);
         return;
       }
 
-      stopCamera();
-      setCameraState("idle");
       setSubmitting(true);
       setScanError(null);
 
@@ -316,122 +331,163 @@ export function BoothQrScanner({
     [stopCamera]
   );
 
-  const startCamera = useCallback(async () => {
-    if (!activePass) return;
-    stopCamera();
-    setScanResult(null);
-    setProjectorResult(null);
-    setScanError(null);
-    setCameraError(null);
+  const startCamera = useCallback(
+    async (overrideFacing?: "environment" | "user", overridePass?: ActivePass | null) => {
+      const currentPass = overridePass ?? activePassRef.current;
+      if (!currentPass) return;
 
-    if (
-      typeof navigator === "undefined" ||
-      !navigator.mediaDevices ||
-      !navigator.mediaDevices.getUserMedia
-    ) {
-      setCameraState("error");
-      setCameraError(
-        "Browser ini belum mendukung akses kamera langsung. Gunakan kamera bawaan HP atau Chrome/Safari versi terbaru."
-      );
-      return;
-    }
+      stopCamera("idle");
+      const myGeneration = ++scanGenerationRef.current;
+      isProcessingScanRef.current = false;
+      const mode = overrideFacing ?? facingMode;
 
-    setCameraState("starting");
+      setScanResult(null);
+      setProjectorResult(null);
+      setScanError(null);
+      setCameraError(null);
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      });
-
-      if (!mountedRef.current) {
-        for (const t of stream.getTracks()) t.stop();
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia
+      ) {
+        setCameraState("error");
+        setCameraError(
+          "Browser ini belum mendukung akses kamera langsung. Gunakan kamera bawaan HP atau Chrome/Safari versi terbaru."
+        );
         return;
       }
 
-      streamRef.current = stream;
+      setCameraState("starting");
 
-      const track = stream.getVideoTracks()[0];
-      if (track && typeof track.getCapabilities === "function") {
-        const caps = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
-        setTorchSupported(Boolean(caps?.torch));
-      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: mode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
 
-      const video = videoRef.current;
-      if (!video) return;
-      video.srcObject = stream;
-      video.setAttribute("playsinline", "true");
-      await video.play();
+        if (!mountedRef.current || scanGenerationRef.current !== myGeneration) {
+          for (const t of stream.getTracks()) t.stop();
+          return;
+        }
 
-      setCameraState("scanning");
+        streamRef.current = stream;
 
-      let lastDecodeAt = 0;
-      const tick = (now: number) => {
-        if (!mountedRef.current || !streamRef.current || !videoRef.current) return;
-        const vid = videoRef.current;
+        const track = stream.getVideoTracks()[0];
+        if (track && typeof track.getCapabilities === "function") {
+          const caps = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+          setTorchSupported(Boolean(caps?.torch));
+        }
 
-        if (vid.readyState >= vid.HAVE_ENOUGH_DATA && now - lastDecodeAt >= 90) {
-          lastDecodeAt = now;
-          const width = vid.videoWidth;
-          const height = vid.videoHeight;
-          if (width > 0 && height > 0) {
-            const canvas = canvasRef.current || document.createElement("canvas");
-            canvasRef.current = canvas;
-            if (canvas.width !== width || canvas.height !== height) {
-              canvas.width = width;
-              canvas.height = height;
-            }
-            const ctx = canvas.getContext("2d", { willReadFrequently: true });
-            if (ctx) {
-              ctx.drawImage(vid, 0, 0, width, height);
-              const imageData = ctx.getImageData(0, 0, width, height);
-              const decoded = jsQR(imageData.data, width, height, {
-                inversionAttempts: "dontInvert",
-              });
-              if (decoded && decoded.data) {
-                const sameAsRecent =
-                  decoded.data === lastScanRef.current.text &&
-                  now - lastScanRef.current.time < 1800;
-                if (!sameAsRecent) {
-                  lastScanRef.current = { text: decoded.data, time: now };
-                  void handleDecodedQr(decoded.data, activePass);
-                  return;
+        const video = videoRef.current;
+        if (!video) {
+          for (const t of stream.getTracks()) t.stop();
+          streamRef.current = null;
+          return;
+        }
+        video.srcObject = stream;
+        video.setAttribute("playsinline", "true");
+        await video.play();
+
+        if (!mountedRef.current || scanGenerationRef.current !== myGeneration) {
+          for (const t of stream.getTracks()) t.stop();
+          streamRef.current = null;
+          return;
+        }
+
+        setCameraState("scanning");
+
+        let lastDecodeAt = 0;
+        const tick = (now: number) => {
+          if (
+            !mountedRef.current ||
+            scanGenerationRef.current !== myGeneration ||
+            isProcessingScanRef.current ||
+            !streamRef.current ||
+            !videoRef.current
+          ) {
+            return;
+          }
+          const vid = videoRef.current;
+
+          if (vid.readyState >= vid.HAVE_ENOUGH_DATA && now - lastDecodeAt >= 110) {
+            lastDecodeAt = now;
+            const width = vid.videoWidth;
+            const height = vid.videoHeight;
+            if (width > 0 && height > 0) {
+              const canvas = canvasRef.current || document.createElement("canvas");
+              canvasRef.current = canvas;
+              if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width;
+                canvas.height = height;
+              }
+              const ctx = canvas.getContext("2d", { willReadFrequently: true });
+              if (ctx) {
+                ctx.drawImage(vid, 0, 0, width, height);
+                const imageData = ctx.getImageData(0, 0, width, height);
+                const decoded = jsQR(imageData.data, width, height, {
+                  inversionAttempts: "dontInvert",
+                });
+                if (decoded && decoded.data) {
+                  const sameAsRecent =
+                    decoded.data === lastScanRef.current.text &&
+                    now - lastScanRef.current.time < 1800;
+                  if (!sameAsRecent) {
+                    lastScanRef.current = { text: decoded.data, time: now };
+                    isProcessingScanRef.current = true;
+                    void handleDecodedQr(decoded.data, activePassRef.current ?? currentPass);
+                    return;
+                  }
                 }
               }
             }
           }
-        }
+
+          rafRef.current = requestAnimationFrame(tick);
+        };
 
         rafRef.current = requestAnimationFrame(tick);
-      };
-
-      rafRef.current = requestAnimationFrame(tick);
-    } catch (err) {
-      const errName = err instanceof Error ? err.name : "";
-      setCameraState("error");
-      if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
-        setCameraError(
-          "Izin kamera ditolak. Aktifkan izin kamera pada pengaturan browser untuk situs ini, lalu tekan Coba Lagi."
-        );
-      } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
-        setCameraError("Kamera tidak ditemukan pada perangkat ini.");
-      } else {
-        setCameraError(
-          "Kamera tidak dapat dibuka (pastikan kamera tidak dipakai aplikasi lain)."
-        );
+      } catch (err) {
+        if (!mountedRef.current || scanGenerationRef.current !== myGeneration) {
+          return;
+        }
+        const errName = err instanceof Error ? err.name : "";
+        setCameraState("error");
+        if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+          setCameraError(
+            "Izin kamera ditolak. Aktifkan izin kamera pada pengaturan browser untuk situs ini, lalu tekan Mulai Kamera Scanner."
+          );
+        } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+          setCameraError("Kamera tidak ditemukan pada perangkat ini.");
+        } else {
+          setCameraError(
+            "Kamera tidak dapat dibuka (pastikan kamera tidak dipakai aplikasi lain)."
+          );
+        }
       }
-    }
-  }, [activePass, facingMode, handleDecodedQr, stopCamera]);
+    },
+    [facingMode, handleDecodedQr, stopCamera]
+  );
 
+  // Auto-start hanya sekali saat pertama siap (tidak me-restart ulang saat state E-Pass ter-update pasca scan!)
   useEffect(() => {
-    if (passReady && activePass && autoStart) {
-      void startCamera();
+    if (passReady && activePass && autoStart && !hasAutoStartedRef.current) {
+      hasAutoStartedRef.current = true;
+      void startCamera(undefined, activePass);
     }
   }, [passReady, activePass, autoStart, startCamera]);
+
+  function handleSwitchCamera() {
+    const nextMode = facingMode === "environment" ? "user" : "environment";
+    setFacingMode(nextMode);
+    if (cameraState === "scanning" || cameraState === "starting") {
+      void startCamera(nextMode);
+    }
+  }
 
   async function toggleTorch() {
     const track = streamRef.current?.getVideoTracks()[0];
@@ -496,6 +552,7 @@ export function BoothQrScanner({
         createdAt: data.createdAt || "",
       };
       saveActivePass(nextPass);
+      hasAutoStartedRef.current = false;
       setActivePass(nextPass);
     } catch {
       setScanError("Gagal memulihkan E-Pass. Periksa koneksi internet.");
@@ -662,19 +719,31 @@ export function BoothQrScanner({
           </p>
         </div>
 
-        {onClose ? (
-          <button
-            type="button"
-            onClick={() => {
-              stopCamera();
-              onClose();
-            }}
-            aria-label="Tutup kamera scanner"
-            className="min-h-[40px] min-w-[40px] grid place-items-center rounded-md border border-line/30 bg-cream text-ink hover:bg-white"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {cameraState === "scanning" || cameraState === "starting" ? (
+            <button
+              type="button"
+              onClick={() => stopCamera("idle")}
+              className="min-h-[38px] px-3 py-1.5 rounded-md border border-red-200 bg-red-50 text-xs font-semibold text-red-700 inline-flex items-center gap-1.5 hover:bg-red-100"
+            >
+              <Square className="h-3 w-3 fill-current" />
+              <span>Stop Kamera</span>
+            </button>
+          ) : null}
+          {onClose ? (
+            <button
+              type="button"
+              onClick={() => {
+                stopCamera("idle");
+                onClose();
+              }}
+              aria-label="Tutup kamera scanner"
+              className="min-h-[40px] min-w-[40px] grid place-items-center rounded-md border border-line/30 bg-cream text-ink hover:bg-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {/* Area Kamera Viewfinder */}
@@ -748,9 +817,7 @@ export function BoothQrScanner({
                 ) : null}
                 <button
                   type="button"
-                  onClick={() =>
-                    setFacingMode((m) => (m === "environment" ? "user" : "environment"))
-                  }
+                  onClick={handleSwitchCamera}
                   aria-label="Ganti kamera depan/belakang"
                   className="min-h-[38px] min-w-[38px] grid place-items-center rounded-full bg-ink/75 backdrop-blur text-white border border-white/20"
                 >
@@ -762,14 +829,19 @@ export function BoothQrScanner({
 
           {cameraState === "idle" ? (
             <div className="absolute inset-0 grid place-items-center bg-cream p-6 text-center">
-              <button
-                type="button"
-                onClick={() => void startCamera()}
-                className="min-h-[48px] px-5 py-3 rounded-md bg-ink text-white text-sm font-semibold inline-flex items-center gap-2"
-              >
-                <Camera className="h-4 w-4" />
-                <span>Mulai Kamera Scanner</span>
-              </button>
+              <div className="space-y-3">
+                <p className="text-xs sm:text-sm font-medium text-ink-muted">
+                  Kamera sedang berhenti. Tekan tombol di bawah untuk memindai QR.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void startCamera()}
+                  className="min-h-[48px] px-5 py-3 rounded-md bg-ink text-white text-sm font-semibold inline-flex items-center gap-2"
+                >
+                  <Camera className="h-4 w-4" />
+                  <span>Mulai Kamera Scanner</span>
+                </button>
+              </div>
             </div>
           ) : null}
         </div>

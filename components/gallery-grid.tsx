@@ -71,21 +71,21 @@ export function GalleryGrid() {
           {filtered.map((item, idx) => (
             <motion.article
               key={item.title}
-              initial={reduced ? false : { opacity: 0, y: 14 }}
+              initial={reduced ? false : { opacity: 0.98, y: 10 }}
               whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-24px" }}
-              transition={{ duration: 0.45, delay: Math.min(idx * 0.06, 0.24), ease }}
+              viewport={{ once: true, amount: 0.01 }}
+              transition={{ duration: 0.4, delay: Math.min(idx * 0.05, 0.2), ease }}
               className="flex min-h-[200px] flex-col justify-between rounded-xl border border-line bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft"
             >
               <span className="w-fit rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink">
                 {item.category}
               </span>
-              <a href="#" className="block pt-6" onClick={(e) => e.preventDefault()}>
+              <div className="pt-6">
                 <h2 className="font-display text-xl font-semibold leading-snug text-ink">
                   {item.title}
                 </h2>
                 <p className="mt-2 text-sm text-ink-muted">Segera diunggah.</p>
-              </a>
+              </div>
             </motion.article>
           ))}
         </div>

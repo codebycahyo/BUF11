@@ -56,7 +56,7 @@ export function BufGuide() {
             {steps.map((item, idx) => (
               <StaggerItem key={item.step}>
                 <div
-                  className={`group glass-panel-dark glass-card flex flex-col justify-between min-h-[220px] rounded-2xl p-6 ${
+                  className={`group glass-panel-dark transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between min-h-[220px] rounded-2xl p-6 ${
                     idx === 1 ? "md:translate-y-6" : ""
                   }`}
                 >

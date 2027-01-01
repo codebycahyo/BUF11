@@ -43,14 +43,14 @@ export function GalleryStrip() {
           {gallery.slice(0, 6).map((item, idx) => (
             <motion.div
               key={item.title}
-              initial={reduced ? false : { opacity: 0, y: 12 }}
+              initial={reduced ? false : { opacity: 0.98, y: 10 }}
               whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-20px" }}
-              transition={{ duration: 0.45, delay: idx * 0.05, ease }}
+              viewport={{ once: true, amount: 0.01 }}
+              transition={{ duration: 0.4, delay: idx * 0.04, ease }}
             >
               <Link
                 href="/gallery"
-                className="group block rounded-xl border border-line/20 hover:border-line bg-white p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft min-h-[160px] flex flex-col justify-between"
+                className="group block rounded-xl border border-line hover:border-ink/30 bg-white p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-soft min-h-[160px] flex flex-col justify-between"
               >
                 <span className="w-fit px-3 py-1 rounded-full bg-cream text-ink text-[11px] font-semibold">
                   {item.category}

@@ -81,9 +81,9 @@ export function StoriesSection() {
             return (
               <motion.article
                 key={story.id}
-                initial={reduced ? false : { opacity: 0, y: 12 }}
+                initial={reduced ? false : { opacity: 0.98, y: 10 }}
                 whileInView={reduced ? undefined : { opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-20px" }}
+                viewport={{ once: true, amount: 0.01 }}
                 transition={{ duration: 0.4, delay: Math.min(idx * 0.06, 0.18), ease }}
                 className={cn(
                   "rounded-xl p-6 border-2 transition-shadow flex flex-col justify-between",

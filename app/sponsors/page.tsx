@@ -102,7 +102,7 @@ export default function SponsorsPage() {
                 <ul className="space-y-3 text-sm text-ink-muted mb-6">
                   {sponsorRules.map((rule) => (
                     <li key={rule} className="flex items-start gap-2.5">
-                      <span className="w-2 h-2 rounded-full bg-cream  mt-2 shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-ink-muted mt-2 shrink-0" />
                       <span>{rule}</span>
                     </li>
                   ))}
@@ -113,7 +113,7 @@ export default function SponsorsPage() {
                 href={site.contacts.sponsorship.waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[48px] px-5 py-3 rounded-md bg-white hover:bg-cream  text-ink  font-semibold text-sm text-center inline-flex items-center justify-center"
+                className="min-h-[48px] px-5 py-3 rounded-md bg-white hover:bg-cream border border-line text-ink font-semibold text-sm text-center inline-flex items-center justify-center"
               >
                 Hubungi Narahubung Sponsorship ({site.contacts.sponsorship.name} · {site.contacts.sponsorship.phone}) →
               </a>
